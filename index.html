@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CS客服出差紀錄</title>
+<script>
+  /* ====== 設定：把 Google Apps Script 部署好的網址貼在這裡（.../exec） ======
+     留空的話，網頁會用範例資料跑，存檔不會寫到任何地方。 */
+  var API_URL = 'https://script.google.com/macros/s/AKfycbxB19JsmicDmDmC3L9vIGFOEj3jSOAZkQyTqzxKieFwqKquqAinwJV7P8e9WXWAOQ8JVw/exec';
+</script>
+<style>
+  :root {
+    /* 木質調配色：要換顏色改這裡就好 */
+    --bg: #f3ebdf; --card: #fffaf2; --line: #e4d6c3; --text: #3a2a1d; --muted: #8a7360;
+    --wood: #6b4528; --wood-dark: #4a2f1b; --wood-light: #a8774a;
+    --accent: #9a6233; --accent-soft: #f2e3cd; --weekend: #efe5d6; --today: #fbe6b5;
+    --danger: #b4493a; --danger-soft: #f7dfd8; --leaf: #5f7a3c; --leaf-soft: #e5ead3;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: -apple-system, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+         background: var(--bg); color: var(--text); font-size: 15px; }
+  button { font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--text);
+           border-radius: 8px; padding: 6px 12px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.danger { color: var(--danger); border-color: #ecc5bd; }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--wood-light); outline-offset: 2px; }
+
+  /* 上方木頭橫條 */
+  header { position: sticky; top: 0; z-index: 20; background: var(--card); border-bottom: 1px solid var(--line); }
+  .top { background: var(--wood);
+         background-image: repeating-linear-gradient(100deg, rgba(255,255,255,.035) 0 3px, transparent 3px 11px),
+                           linear-gradient(180deg, var(--wood) 0%, var(--wood-dark) 100%);
+         color: #fbf2e4; }
+  .bar { display: flex; align-items: center; gap: 8px; padding: 8px 14px; flex-wrap: wrap; }
+  .top button { background: rgba(255,248,236,.12); border-color: rgba(255,248,236,.28); color: #fbf2e4; }
+  .top button:hover { background: rgba(255,248,236,.22); }
+
+  /* 下拉選單：滑鼠移上去展開，手機點一下展開 */
+  .menu { position: relative; margin-right: auto; }
+  .menubtn { font-size: 17px; font-weight: 700; padding: 7px 14px; display: flex; align-items: center; gap: 8px; }
+  .menubtn .caret { font-size: 11px; opacity: .8; transition: transform .15s; }
+  .menu:hover .caret, .menu.open .caret { transform: rotate(180deg); }
+  .drop { position: absolute; left: 0; top: 100%; padding-top: 6px; display: none; z-index: 30; }
+  .menu:hover .drop, .menu.open .drop { display: block; }
+  .drop .list { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 28px rgba(60,35,15,.22);
+                min-width: 230px; overflow: hidden; }
+  .drop a { display: block; padding: 11px 16px; color: var(--text); text-decoration: none; border-left: 4px solid transparent; }
+  .drop a small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 1px; }
+  .drop a:hover { background: var(--accent-soft); }
+  .drop a.on { border-left-color: var(--accent); background: #fbf1e2; font-weight: 600; }
+  .drop a + a { border-top: 1px solid var(--line); }
+
+  .year { display: flex; align-items: center; gap: 4px; font-weight: 600; }
+  .year button { padding: 4px 10px; }
+  .months { display: flex; gap: 4px; overflow-x: auto; padding: 10px 14px 8px; scrollbar-width: none; }
+  .months button { flex: 0 0 auto; padding: 5px 11px; border-radius: 16px; }
+  .months button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .tabs { display: flex; gap: 6px; padding: 0 14px 10px; align-items: center; flex-wrap: wrap; }
+  .tabs button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--wood); font-weight: 600; }
+  .tabs .spacer { flex: 1; }
+  .tabs select { width: auto; padding: 5px 8px; }
+  main { padding: 12px 14px 90px; max-width: 1500px; margin: 0 auto; }
+
+  /* 主頁 */
+  .hero { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px 22px 18px; margin-bottom: 14px;
+          background-image: linear-gradient(120deg, #fffaf2 0%, #f6e8d3 100%); }
+  .hero h2 { font-size: clamp(26px, 5vw, 38px); line-height: 1.1; margin: 0 0 6px; color: var(--wood-dark); }
+  .hero p { margin: 0; color: var(--muted); font-size: 16px; }
+  .hero .go { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  .hero .go a { text-decoration: none; padding: 10px 18px; border-radius: 10px; font-weight: 600; border: 1px solid var(--accent); color: var(--wood); background: var(--card); }
+  .hero .go a.main { background: var(--accent); color: #fff; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 10px; font-size: 16px; color: var(--wood-dark); display: flex; align-items: baseline; gap: 8px; }
+  .card h3 small { color: var(--muted); font-weight: 400; font-size: 13px; }
+  .who { display: flex; gap: 10px; align-items: baseline; padding: 7px 0; border-top: 1px dashed var(--line); }
+  .who:first-of-type { border-top: 0; }
+  .who .loc { font-weight: 700; min-width: 64px; color: var(--wood); }
+  .who .ppl { flex: 1; }
+  .who .note { color: var(--muted); font-size: 13px; }
+  .who.leave .loc { color: var(--danger); }
+  .who.lodge .loc { color: var(--leaf); }
+  .wkday { margin-top: 8px; }
+  .wkday > b { display: block; font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 2px; }
+  .bars .b { display: grid; grid-template-columns: 36px 1fr 46px; align-items: center; gap: 8px; padding: 4px 0; }
+  .bars .track { background: var(--weekend); border-radius: 6px; height: 14px; overflow: hidden; }
+  .bars .fill { background: linear-gradient(90deg, var(--wood-light), var(--accent)); height: 100%; border-radius: 6px; }
+  .bars .n { text-align: right; color: var(--muted); font-size: 13px; }
+  .muted { color: var(--muted); }
+
+  /* 月曆總覽 */
+  .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .cal .h { background: var(--accent-soft); text-align: center; padding: 7px 0; font-weight: 600; font-size: 13px; color: var(--wood); border-bottom: 1px solid var(--line); }
+  .cal .h.we { color: var(--danger); }
+  .cal .c { min-height: 108px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 5px 6px; cursor: pointer;
+            display: flex; flex-direction: column; }
+  .cal .leaves { margin-top: auto; padding-top: 4px; border-top: 1px dashed var(--line); }
+  .cal .c:nth-child(7n) { border-right: 0; }
+  .cal .c:hover { background: #fdf4e6; }
+  .cal .c.we { background: var(--weekend); }
+  .cal .c.td { background: var(--today); }
+  .cal .c.out { background: #f7f1e8; cursor: default; }
+  .cal .num { font-weight: 700; font-size: 13px; color: var(--wood); margin-bottom: 3px; }
+  .cal .td .num::after { content: " 今天"; font-weight: 400; color: var(--accent); font-size: 12px; }
+  .ev { display: block; font-size: 12.5px; line-height: 1.3; padding: 2px 5px; margin-bottom: 3px; border-radius: 6px; background: var(--accent-soft); }
+  .ev b { font-weight: 700; color: var(--wood-dark); }
+  .ev.leave { background: var(--danger-soft); }
+  .ev.leave b { color: var(--danger); }
+  .ev.lodge { background: var(--leaf-soft); }
+  .ev.lodge b { color: var(--leaf); }
+  .ev:hover { outline: 2px solid var(--wood-light); }
+  .ev.dim { opacity: .28; }
+  /* 手機月曆：還是 7 欄格子，只是格子與字縮小，地點、人員上下排成短標籤 */
+  @media (max-width: 700px) {
+    main { padding: 8px 8px 90px; }
+    .cal { border-radius: 10px; }
+    .cal .h { padding: 5px 0; font-size: 12px; }
+    .cal .c { min-height: 78px; padding: 3px 3px 4px; }
+    .cal .num { font-size: 12px; margin-bottom: 2px; }
+    .cal .td .num::after { content: " ●"; font-size: 9px; }
+    .cal .leaves { padding-top: 3px; }
+    .ev { font-size: 10.5px; line-height: 1.25; padding: 2px 3px; margin-bottom: 2px; border-radius: 4px;
+          overflow-wrap: break-word; word-break: keep-all; }
+    .ev b { display: block; }
+  }
+
+  /* 編輯頁表格 */
+  .gridwrap { overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; max-height: calc(100vh - 200px); }
+  table.grid { border-collapse: separate; border-spacing: 0; font-size: 12.5px; }
+  .grid th, .grid td { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 4px; vertical-align: top; }
+  .grid thead th { position: sticky; top: 0; background: var(--accent-soft); z-index: 2; min-width: 64px; text-align: center; font-weight: 600; color: var(--wood-dark); }
+  .grid thead th small { display: block; color: var(--muted); font-weight: 400; }
+  .grid th.cat { position: sticky; left: 0; background: #f8efe2; z-index: 1; min-width: 108px; max-width: 130px; text-align: left; font-weight: 600; color: var(--wood-dark); }
+  .grid thead th.cat { z-index: 3; background: var(--accent-soft); }
+  .grid td { min-width: 64px; height: 44px; cursor: pointer; }
+  .grid td:hover { background: #fdf4e6; }
+  .grid .we { background: var(--weekend); }
+  .grid .td { background: var(--today); }
+  .chip { display: block; background: var(--accent-soft); border-radius: 6px; padding: 2px 4px; margin-bottom: 3px; line-height: 1.3; }
+  .chip:hover { outline: 2px solid var(--wood-light); }
+  .chip b { display: block; font-weight: 600; color: var(--wood-dark); }
+  .chip.leave { background: var(--danger-soft); }
+  .chip.lodge { background: var(--leaf-soft); }
+  .chip i { font-style: normal; color: var(--muted); }
+
+  /* 編輯頁清單 */
+  .day { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; overflow: hidden; }
+  .day.we { background: #f9f3ea; }
+  .day.today { border-color: #e2b75f; }
+  .dayhead { display: flex; align-items: center; padding: 8px 12px; gap: 8px; }
+  .dayhead strong { font-size: 15px; color: var(--wood); }
+  .dayhead .wd { color: var(--muted); font-size: 13px; }
+  .dayhead button { margin-left: auto; padding: 3px 10px; font-size: 13px; }
+  .item { display: flex; gap: 10px; padding: 8px 12px; border-top: 1px solid var(--line); cursor: pointer; align-items: baseline; }
+  .item:hover { background: #fdf4e6; }
+  .item .tag { font-size: 12px; padding: 1px 7px; border-radius: 10px; background: var(--accent-soft); color: var(--wood); white-space: nowrap; }
+  .item .tag.leave { background: var(--danger-soft); color: var(--danger); }
+  .item .tag.lodge { background: var(--leaf-soft); color: var(--leaf); }
+  .item .main { flex: 1; }
+  .item .note { color: var(--muted); font-size: 13px; }
+  .empty { color: var(--muted); padding: 30px; text-align: center; }
+
+  /* 表單、視窗 */
+  .fab { position: fixed; right: 18px; bottom: calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); border-radius: 28px; padding: 12px 20px; font-size: 16px;
+         box-shadow: 0 4px 14px rgba(60,35,15,.3); z-index: 30; }
+  .modal { position: fixed; inset: 0; background: rgba(40,25,12,.4); display: none; align-items: flex-end; justify-content: center; z-index: 40; pointer-events: none; }
+  .modal.open { display: flex; pointer-events: auto; }
+  .sheet { background: var(--card); width: 100%; max-width: 520px; border-radius: 14px 14px 0 0; padding: 16px; max-height: 92vh; overflow: auto; }
+  @media (min-width: 700px) { .modal { align-items: center; } .sheet { border-radius: 14px; } }
+  .sheet h2 { font-size: 17px; margin: 0 0 12px; color: var(--wood-dark); }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 4px; }
+  input[type=text], input[type=password], input[type=date], select, textarea { width: 100%; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--text); }
+  textarea { min-height: 54px; resize: vertical; }
+  .row2 { display: flex; gap: 8px; align-items: flex-end; }
+  .row2 > div { flex: 1; }
+  .people { display: flex; flex-wrap: wrap; gap: 6px; }
+  .people button { min-width: 44px; border-radius: 18px; padding: 6px 12px; }
+  .people button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .locs { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .locs button { font-size: 12.5px; padding: 3px 9px; border-radius: 14px; }
+  .locs button.on { background: var(--accent); color: #fff; }
+  /* 可刪除的選項：主按鈕 + 後面的 × 是兩顆並排的按鈕（不要把 × 包在按鈕裡面，
+     有些內嵌瀏覽器會把這種巢狀按鈕的點擊吃掉，整顆選項就按不動） */
+  .opt { display: inline-flex; align-items: stretch; border: 1px solid var(--line); border-radius: 18px; background: var(--card); overflow: hidden; }
+  .locs .opt { border-radius: 14px; }
+  .opt > button { border: 0; border-radius: 0; background: transparent; }
+  .opt > button:first-child { padding-right: 2px; }
+  .opt > button.on { background: var(--accent); color: #fff; }
+  .opt:has(> button.on) { background: var(--accent); border-color: var(--accent); }
+  .opt .x { min-width: 0; color: var(--muted); padding: 0 9px 0 5px; font-size: 15px; line-height: 1; }
+  .opt .x:hover { color: var(--danger); }
+  .people .opt:has(> button.on) .x { color: #f6e6d2; }
+  .people .opt:has(> button.on) .x:hover { color: #fff; }
+  .locs .opt .x { padding: 0 7px 0 3px; font-size: 13px; }
+  .addrow { display: flex; gap: 6px; margin-top: 8px; }
+  .addrow input { flex: 1; }
+  .addrow button { white-space: nowrap; }
+  .people .opt.extra { border-style: dashed; }
+  .check { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 14px; color: var(--text); }
+  .opts { display: flex; flex-direction: column; gap: 2px; }
+  .opts .check { margin-top: 4px; }
+  .actions { display: flex; gap: 8px; margin-top: 18px; }
+  .actions .grow { flex: 1; }
+  .err { color: var(--danger); font-size: 14px; margin-top: 10px; min-height: 1em; }
+  .hint { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+  .toast { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); background: var(--wood-dark); color: #fff;
+           padding: 8px 16px; border-radius: 18px; font-size: 14px; opacity: 0; transition: opacity .2s; z-index: 50; pointer-events: none; }
+  .toast.show { opacity: .94; }
+  .loading { position: fixed; top: 0; left: 0; height: 3px; width: 100%; background: linear-gradient(90deg, transparent, #f2c78a, transparent);
+             background-size: 50% 100%; animation: ld 1s linear infinite; display: none; z-index: 60; }
+  .loading.on { display: block; }
+  @keyframes ld { from { background-position: -50% 0; } to { background-position: 150% 0; } }
+  @media (prefers-reduced-motion: reduce) { .loading { animation: none; } .menubtn .caret { transition: none; } }
+  .demo { background: #fbe6b5; color: #6b4a12; font-size: 13px; padding: 6px 14px; text-align: center; }
+
+  /* ===== 漸進式動畫：切頁、選單、彈窗、選項都滑順過渡（200–350ms） ===== */
+  :root { --ease: cubic-bezier(.22, 1, .36, 1); }
+  @keyframes riseIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes pageFade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes pageRight { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: none; } }
+  @keyframes pageLeft { from { opacity: 0; transform: translateX(-30px); } to { opacity: 1; transform: none; } }
+  @keyframes barIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+  @keyframes popIn { 0% { transform: scale(.9); } 55% { transform: scale(1.07); } 100% { transform: scale(1); } }
+  @keyframes growX { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes shimmer { from { background-position: 120% 0; } to { background-position: -80% 0; } }
+
+  /* 按鈕：顏色漸變 + 按壓回饋 */
+  button { transition: background-color .22s var(--ease), color .22s var(--ease), border-color .22s var(--ease),
+                       transform .15s var(--ease), box-shadow .22s var(--ease), opacity .2s; }
+  button:active { transform: scale(.96); }
+  button:disabled:active { transform: none; }
+  a { transition: background-color .22s var(--ease), color .22s var(--ease), transform .18s var(--ease), box-shadow .22s var(--ease); }
+  .hero .go a:active { transform: scale(.97); }
+  @media (hover: hover) {
+    .hero .go a:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(60,35,15,.16); }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(60,35,15,.10); }
+  }
+  .card { transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
+
+  /* 選單下拉：淡入 + 下滑展開，選項依序浮現 */
+  .menubtn .caret { transition: transform .28s var(--ease); }
+  @keyframes dropIn { from { opacity: 0; transform: translateY(-8px) scale(.97); } to { opacity: 1; transform: none; } }
+  @keyframes dropItem { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
+  .drop { display: none; transform-origin: 28px 0; }
+  .menu:hover .drop, .menu.open .drop { display: block; animation: dropIn .28s var(--ease) backwards; }
+  .drop a { transition: background-color .18s, padding-left .22s var(--ease); }
+  .menu:hover .drop a, .menu.open .drop a { animation: dropItem .25s var(--ease) backwards; }
+  .menu:hover .drop a:nth-child(2), .menu.open .drop a:nth-child(2) { animation-delay: .04s; }
+  .menu:hover .drop a:nth-child(3), .menu.open .drop a:nth-child(3) { animation-delay: .08s; }
+  .menu:hover .drop a:nth-child(4), .menu.open .drop a:nth-child(4) { animation-delay: .12s; }
+  .drop a:hover { padding-left: 21px; }
+
+  /* 年份／月份／分頁列出現時輕輕滑下；月份選中漸變 */
+  .months, .tabs, .year { animation: barIn .3s var(--ease) backwards; }
+  .months button.on, .tabs button.on { box-shadow: 0 3px 10px rgba(107,69,40,.25); }
+
+  /* 頁面內容切換：淡入上浮；換月依方向左右滑入 */
+  main.enter-fade { animation: pageFade .32s var(--ease) backwards; }
+  main.enter-right { animation: pageRight .34s var(--ease) backwards; }
+  main.enter-left { animation: pageLeft .34s var(--ease) backwards; }
+  .hero { animation: riseIn .36s var(--ease) backwards; }
+  .cards .card { animation: riseIn .36s var(--ease) backwards; }
+  .cards .card:nth-child(2) { animation-delay: .07s; }
+  .cards .card:nth-child(3) { animation-delay: .14s; }
+  .cal, .gridwrap { animation: riseIn .34s var(--ease) backwards; }
+  .day { animation: riseIn .3s var(--ease) backwards; }
+  .day:nth-child(2) { animation-delay: .04s; } .day:nth-child(3) { animation-delay: .08s; }
+  .day:nth-child(4) { animation-delay: .12s; } .day:nth-child(5) { animation-delay: .16s; }
+  .day:nth-child(6) { animation-delay: .2s; } .day:nth-child(n+7) { animation-delay: .24s; }
+  .bars .fill { transform-origin: left center; animation: growX .35s var(--ease) backwards; }
+  .empty { animation: fadeIn .3s var(--ease) backwards; }
+
+  /* 月曆格子與事件標籤 */
+  .cal .c, .grid td, .item, .who { transition: background-color .2s var(--ease); }
+  .ev, .chip { transition: background-color .2s var(--ease), transform .2s var(--ease), opacity .28s var(--ease), outline-color .2s; }
+  .ev { animation: fadeIn .28s var(--ease) backwards; }
+  @media (hover: hover) { .ev:hover, .chip:hover { transform: translateY(-1px); } }
+
+  /* 登記表單彈窗：背景淡入、卡片上滑放大進出，欄位依序浮現 */
+  .modal { display: none; opacity: 0; pointer-events: none; transition: opacity .26s var(--ease); }
+  .modal.open { opacity: 1; pointer-events: auto; }
+  .sheet { opacity: 0; transform: translateY(30px) scale(.985);
+           transition: transform .34s var(--ease), opacity .26s var(--ease); }
+  .modal.open .sheet { opacity: 1; transform: none; }
+  @media (min-width: 700px) { .sheet { transform: translateY(16px) scale(.96); } .modal.open .sheet { transform: none; } }
+  .modal.open .sheet > * { animation: riseIn .32s var(--ease) backwards; }
+  .modal.open .sheet > *:nth-child(2) { animation-delay: .04s; }
+  .modal.open .sheet > *:nth-child(3) { animation-delay: .08s; }
+  .modal.open .sheet > *:nth-child(4) { animation-delay: .12s; }
+  .modal.open .sheet > *:nth-child(5) { animation-delay: .16s; }
+  .modal.open .sheet > *:nth-child(n+6) { animation-delay: .2s; }
+  #locWrap, #catWrap, #placeWrap, #xCustom, #skipWrap, #toWrap { animation: riseIn .26s var(--ease) backwards; }
+
+  /* 選項按鈕（人員／類別／地點）：選中漸變 + 彈跳一下 */
+  .opt { transition: background-color .22s var(--ease), border-color .22s var(--ease), transform .15s var(--ease); }
+  .opt:active { transform: scale(.96); }
+  .opt > button { transition: background-color .22s var(--ease), color .22s var(--ease); }
+  .opt > button:active { transform: none; }
+  .people button.on, .locs button.on, .opt > button.on { animation: popIn .26s var(--ease); }
+  input[type=text], input[type=password], input[type=date], select, textarea {
+    transition: border-color .2s var(--ease), box-shadow .2s var(--ease); }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--wood-light);
+    box-shadow: 0 0 0 3px rgba(168,119,74,.22); }
+
+  /* 右下角登記鈕與提示 */
+  .fab { transition: transform .2s var(--ease), box-shadow .25s var(--ease), background-color .22s var(--ease); }
+  @media (hover: hover) { .fab:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(60,35,15,.35); } }
+  .fab:active { transform: scale(.94); }
+  .toast { transform: translate(-50%, 12px); transition: opacity .26s var(--ease), transform .32s var(--ease); }
+  .toast.show { transform: translate(-50%, 0); }
+
+  /* 載入骨架：微光掃過，不再只有一行字 */
+  .skel-wrap { animation: fadeIn .3s var(--ease) backwards; }
+  .skel { height: 112px; border: 1px solid var(--line); border-radius: 14px;
+          background: linear-gradient(100deg, var(--card) 40%, #f6e8d3 50%, var(--card) 60%);
+          background-size: 200% 100%; animation: shimmer 1.15s linear infinite; }
+  .skel-hero { height: 132px; margin-bottom: 14px; }
+  .skel-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }
+
+  /* 觸控裝置沒有 hover：選單只靠點按開關，避免點選後 hover 黏住收不起來 */
+  @media (hover: none) {
+    .menu:hover .drop { display: none; }
+    .menu.open .drop { display: block; }
+    .menu:hover .caret { transform: none; }
+    .menu.open .caret { transform: rotate(180deg); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important;
+                             transition-duration: .01ms !important; transition-delay: 0s !important; }
+  }
+</style>
+</head>
+<body>
+<div class="loading" id="loading"></div>
+<div class="demo" id="demoBar" hidden>這是預覽，用的是範例資料，存檔不會寫到任何地方</div>
+<header>
+  <div class="top">
+    <div class="bar">
+      <nav class="menu" id="menu">
+        <button type="button" class="menubtn" id="menuBtn" aria-haspopup="true" aria-expanded="false"><span id="pageName">CS客服出差紀錄</span><span class="caret">▼</span></button>
+        <div class="drop"><div class="list">
+          <a href="#home" data-page="home">CS客服出差紀錄<small>主頁：今天誰在哪、這週行程</small></a>
+          <a href="#overview" data-page="overview">月曆總覽<small>一眼看誰去哪裡</small></a>
+          <a href="#edit" data-page="edit">出勤登記／編輯<small>依工作項目登記出差、請假</small></a>
+          <a href="#lodge" data-page="lodge">住宿登記<small>住宿地點、誰住哪天、住宿率</small></a>
+        </div></div>
+      </nav>
+      <div class="year" id="yearBox">
+        <button type="button" id="yPrev" aria-label="前一年">‹</button>
+        <span id="yLabel"></span>
+        <button type="button" id="yNext" aria-label="下一年">›</button>
+      </div>
+      <button type="button" id="btnExcel">匯出 Excel</button>
+    </div>
+  </div>
+  <div class="months" id="months"></div>
+  <div class="tabs" id="editTabs">
+    <span class="spacer"></span>
+    <button type="button" data-view="list">清單</button>
+    <button type="button" data-view="grid">表格</button>
+  </div>
+  <div class="tabs" id="ovTabs">
+    <label for="ovPerson" style="margin:0">只看</label>
+    <select id="ovPerson"></select>
+  </div>
+</header>
+<main id="main"></main>
+<button type="button" class="fab primary" id="fab">＋ 登記</button>
+
+<!-- 新增／修改 -->
+<div class="modal" id="modal">
+  <div class="sheet">
+    <h2 id="fTitle">新增</h2>
+    <div class="row2">
+      <div><label for="fDate">日期</label><input type="date" id="fDate"></div>
+      <div id="toWrap"><label for="fDateTo">到（連續多天才填）</label><input type="date" id="fDateTo"></div>
+    </div>
+    <label class="check" id="skipWrap"><input type="checkbox" id="fSkip" checked> 跳過六日</label>
+
+    <div id="catWrap">
+      <label>工作類別</label>
+      <input type="hidden" id="fCat">
+      <div class="people" id="catChips"></div>
+      <div class="addrow"><input type="text" id="fNewCat" placeholder="新增工作類別" autocomplete="off"><button type="button" id="fAddCat">加入類別</button></div>
+    </div>
+    <div id="placeWrap" hidden>
+      <label for="fPlace">住宿地點</label>
+      <select id="fPlace"></select>
+    </div>
+    <div id="locWrap">
+      <label for="fLoc">地點</label>
+      <input type="text" id="fLoc" list="locList" placeholder="例如 18P9" autocomplete="off">
+      <datalist id="locList"></datalist>
+      <div class="locs" id="locQuick"></div>
+      <p class="hint">新打的地點存檔後會自動加進上面的選項；不用的按 × 拿掉。18P9 這種會自動補成 F18P9。</p>
+    </div>
+    <label>人員（可多選）</label>
+    <div class="people" id="fPeople"></div>
+    <div class="addrow"><input type="text" id="fNewPerson" placeholder="新增人員名字" autocomplete="off"><button type="button" id="fAddPerson">加入名單</button></div>
+    <label for="fNote">備註</label>
+    <textarea id="fNote" placeholder="選填"></textarea>
+    <div class="err" id="fErr"></div>
+    <div class="actions">
+      <button type="button" class="danger" id="fDel" hidden>刪除</button>
+      <span class="grow"></span>
+      <button type="button" id="fCancel">取消</button>
+      <button type="button" class="primary" id="fSave">儲存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 匯出 Excel -->
+<div class="modal" id="xModal">
+  <div class="sheet">
+    <h2>匯出 Excel</h2>
+    <label>範圍</label>
+    <div class="opts">
+      <label class="check"><input type="radio" name="xRange" value="month" checked> <span id="xMonthLabel">這個月</span></label>
+      <label class="check"><input type="radio" name="xRange" value="year"> <span id="xYearLabel">整年</span></label>
+      <label class="check"><input type="radio" name="xRange" value="custom"> 自選月份</label>
+      <div class="row2" id="xCustom" hidden>
+        <div><select id="xFrom"></select></div><div style="flex:0">到</div><div><select id="xTo"></select></div>
+      </div>
+    </div>
+    <label>內容</label>
+    <div class="opts">
+      <label class="check"><input type="checkbox" id="xWork" checked> 出勤月表（跟原本出缺勤表一樣的排法）</label>
+      <label class="check"><input type="checkbox" id="xLodge" checked> 住宿月表（含住宿數、住宿率）</label>
+      <label class="check"><input type="checkbox" id="xRaw"> 原始清單（一筆一列，方便篩選、樞紐分析）</label>
+    </div>
+    <div class="err" id="xErr"></div>
+    <div class="actions">
+      <span class="grow"></span>
+      <button type="button" id="xCancel">取消</button>
+      <button type="button" class="primary" id="xGo">下載</button>
+    </div>
+  </div>
+</div>
+
+<!-- 團隊密碼 -->
+<div class="modal" id="codeModal">
+  <div class="sheet">
+    <h2>請輸入團隊密碼</h2>
+    <input type="password" id="codeInput" autocomplete="off">
+    <p class="hint">密碼問管理的人。輸入一次後這台裝置會記住。</p>
+    <div class="err" id="codeErr"></div>
+    <div class="actions"><span class="grow"></span><button type="button" class="primary" id="codeGo">確定</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+  var WD = ['日', '一', '二', '三', '四', '五', '六'];
+  var MONTH_NAMES = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'];
+  var S = { settings: null, year: 0, month: 0, data: null, home: null, page: 'home', tab: 'work', view: window.innerWidth < 760 ? 'list' : 'grid', edit: null, formLodge: false };
+  var $ = function (id) { return document.getElementById(id); };
+  var CODE_KEY = 'cs_trip_team_code';
+  var enterDir = 'fade'; /* 下一次 render 的進場方向：fade／right／left／none */
+  var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  /* ---------- 後端：有 API_URL 就連 Google 試算表，沒有就用範例資料 ---------- */
+  var apiUrl = String(window.API_URL || '').trim();
+  var api = apiUrl ? remoteApi(apiUrl) : demoApi();
+  if (!apiUrl) $('demoBar').hidden = false;
+
+  function remoteApi(url) {
+    /* 兩種連法：先用 <script> 載入（JSONP，Muse 沙盒裡 fetch 連不到 Google 時靠這個），
+       後端還是舊版、不支援 callback 時自動退回 fetch（一般網站上用這個）。
+       哪種通了就記住，之後都用那種。後端要支援 callback，見 assets/apps-script-update.txt。 */
+    var transport = '', seq = 0;
+    var NET_ERR = '連不到資料庫，請確認網路，或公司網路有沒有擋 Google';
+    function code() { try { return localStorage.getItem(CODE_KEY) || memCode; } catch (e) { return memCode; } }
+    function qs(params) {
+      return Object.keys(params).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); }).join('&');
+    }
+    function unwrap(j) {
+      if (!j || !j.ok) throw new Error((j && j.error) || '伺服器沒有回應');
+      return j.data;
+    }
+    function fetchCall(action, params, data, isWrite) {
+      var p;
+      if (isWrite) {
+        p = fetch(url, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: action, code: code(), data: data }) });
+      } else {
+        var q = { action: action, code: code(), _: Date.now() };
+        Object.keys(params || {}).forEach(function (k) { q[k] = params[k]; });
+        p = fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + qs(q), { redirect: 'follow' });
+      }
+      return p.then(function (res) {
+        if (!res.ok) throw new Error('連線失敗（' + res.status + '）');
+        return res.json();
+      });
+    }
+    function jsonpCall(action, params, data) {
+      return new Promise(function (resolve, reject) {
+        var cb = '__csCb' + (++seq) + '_' + Date.now();
+        var q = { action: action, code: code(), callback: cb, _: Date.now() };
+        Object.keys(params || {}).forEach(function (k) { q[k] = params[k]; });
+        if (data !== undefined) q.data = JSON.stringify(data);
+        var s = document.createElement('script'), done = false;
+        var timer = setTimeout(function () { finish(new Error('JSONP_TIMEOUT')); }, 25000);
+        function finish(err, val) {
+          if (done) return; done = true; clearTimeout(timer);
+          try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+          s.remove();
+          if (err) reject(err); else resolve(val);
+        }
+        window[cb] = function (j) { finish(null, j); };
+        s.onerror = function () { finish(new Error('JSONP_FAIL')); };
+        // 載入完成卻沒呼叫 callback：後端還是舊版（回的是純 JSON），退回 fetch
+        s.onload = function () { finish(new Error('JSONP_OLD')); };
+        s.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + qs(q);
+        document.head.appendChild(s);
+      });
+    }
+    function call(action, params, data, isWrite) {
+      if (transport === 'fetch') return fetchCall(action, params, data, isWrite).then(unwrap, function (e) { throw hint(e); });
+      if (transport === 'jsonp') return jsonpCall(action, params, data).then(unwrap, function (e) { throw hint(e); });
+      return jsonpCall(action, params, data).then(function (j) {
+        transport = 'jsonp'; return unwrap(j);
+      }, function (e) {
+        // 寫入逾時不能換一種連法重送，可能已經寫進去了，會變兩筆
+        if (e.message === 'JSONP_TIMEOUT' && isWrite) throw new Error('連線逾時，資料可能已經存進去了，請重新整理確認，不要直接再存一次');
+        return fetchCall(action, params, data, isWrite).then(function (j) {
+          transport = 'fetch'; return unwrap(j);
+        }, function (e2) { throw hint(e2); });
+      });
+    }
+    function hint(e) {
+      if (e instanceof TypeError || /^JSONP_/.test(e.message)) return new Error(NET_ERR);
+      return e;
+    }
+    // 密碼錯或還沒輸入：跳出輸入框，輸入後自動重試
+    function withCode(fn) {
+      return function () {
+        var args = arguments;
+        return fn.apply(null, args).catch(function (e) {
+          if (e.message !== 'NEED_CODE') throw e;
+          return askCode().then(function () { return withCode(fn).apply(null, args); });
+        });
+      };
+    }
+    return {
+      getInit: withCode(function () { return call('init'); }),
+      getMonth: withCode(function (y, m) { return call('month', { year: y, month: m }); }),
+      getYear: withCode(function (y) { return call('year', { year: y }); }),
+      saveEntry: withCode(function (d) { return call('saveEntry', null, d, true); }),
+      deleteEntry: withCode(function (id) { return call('deleteEntry', null, { id: id }, true); }),
+      saveLodging: withCode(function (d) { return call('saveLodging', null, d, true); }),
+      deleteLodging: withCode(function (id) { return call('deleteLodging', null, { id: id }, true); }),
+      addOption: withCode(function (d) { return call('addOption', null, d, true); }),
+      removeOption: withCode(function (d) { return call('removeOption', null, d, true); })
+    };
+  }
+
+  var codeWaiters = [], memCode = '';
+  function askCode() {
+    return new Promise(function (resolve) {
+      codeWaiters.push(resolve);
+      if (codeWaiters.length > 1) return;
+      var had = !!memCode; try { had = had || !!localStorage.getItem(CODE_KEY); } catch (e) {}
+      $('codeErr').textContent = had ? '密碼不對，請再輸入一次' : '';
+      $('codeInput').value = '';
+      openModal('codeModal');
+      setTimeout(function () { $('codeInput').focus(); }, 50);
+    });
+  }
+  function submitCode() {
+    var v = $('codeInput').value.trim();
+    if (!v) { $('codeErr').textContent = '請輸入密碼'; return; }
+    memCode = v;
+    try { localStorage.setItem(CODE_KEY, v); } catch (e) {}
+    closeModal('codeModal');
+    var w = codeWaiters; codeWaiters = [];
+    w.forEach(function (r) { r(); });
+  }
+
+  function demoApi() {
+    var settings = window.DEMO_SETTINGS || {
+      people: ['原忠', '再富', '凱正', '家閎', '政宏'],
+      categories: [{ name: '開機 (新安裝.測試)', slots: 3 }, { name: '報修 (檢查.維修)', slots: 2 }, { name: '維護 (測試保養)', slots: 1 },
+        { name: '業務支援 (pilot run.廠勘.協助)', slots: 1 }, { name: '其他', slots: 1 }, { name: '請假', slots: 1 }],
+      locations: ['F18P9', 'F18P8', 'F18P2', 'F18P1', 'F14P8', 'F15P7', 'F22P3', 'F22P4', 'AP6B', 'AP7', 'AP71', 'AP72', 'AP8', 'AP81', '壓縮倉', '美光', 'PSMC'],
+      lodgings: ['台南3F', '台南2F', '高雄1', '外'],
+      today: ymd(new Date())
+    };
+    var entries = (window.DEMO_ENTRIES || []).slice();
+    var lodging = (window.DEMO_LODGING || []).slice();
+    var seq = 1000;
+    var month = function (y, m) {
+      var p = y + '-' + pad(m) + '-';
+      return { year: y, month: m, entries: entries.filter(function (e) { return e.date.indexOf(p) === 0; }),
+               lodging: lodging.filter(function (e) { return e.date.indexOf(p) === 0; }) };
+    };
+    var later = function (v) { return new Promise(function (r) { setTimeout(function () { r(v); }, 150); }); };
+    var fail = function (msg) { return new Promise(function (_, rej) { setTimeout(function () { rej(new Error(msg)); }, 100); }); };
+    return {
+      getInit: function () { return later(settings); },
+      addOption: function (d) {
+        if (d.list === 'categories') {
+          var c = String(d.value || '').trim(); if (!c) return fail('請輸入類別名稱');
+          if (!settings.categories.some(function (x) { return x.name === c; })) settings.categories.push({ name: c, slots: 1 });
+          return later(JSON.parse(JSON.stringify(settings)));
+        }
+        var key = d.list === 'locations' ? 'locations' : 'people';
+        var v = d.list === 'locations' ? normLoc(d.value) : String(d.value || '').trim();
+        if (!v) return fail(d.list === 'locations' ? '請輸入地點' : '請輸入名字');
+        if (settings[key].indexOf(v) < 0) settings[key].push(v);
+        return later(JSON.parse(JSON.stringify(settings)));
+      },
+      removeOption: function (d) {
+        if (d.list === 'categories') {
+          settings.categories = settings.categories.filter(function (x) { return x.name !== d.value; });
+          return later(JSON.parse(JSON.stringify(settings)));
+        }
+        var key = d.list === 'locations' ? 'locations' : 'people';
+        settings[key] = settings[key].filter(function (x) { return x !== d.value; });
+        return later(JSON.parse(JSON.stringify(settings)));
+      },
+      getMonth: function (y, m) { return later(month(y, m)); },
+      getYear: function (y) {
+        var p = y + '-';
+        return later({ year: y, entries: entries.filter(function (e) { return e.date.indexOf(p) === 0; }),
+                       lodging: lodging.filter(function (e) { return e.date.indexOf(p) === 0; }) });
+      },
+      saveEntry: function (d) {
+        if (!d.category) return fail('請選類別');
+        if (!d.people.length) return fail('請選人員');
+        var dates; try { dates = expandDates(d.date, d.id ? '' : d.dateTo, d.skipWeekend); } catch (e) { return fail(e.message); }
+        d.location = normLoc(d.location);
+        if (d.location && settings.locations.indexOf(d.location) < 0) settings.locations.push(d.location);
+        if (d.id) {
+          var e = entries.filter(function (x) { return x.id === d.id; })[0];
+          Object.assign(e, { date: dates[0], category: d.category, location: d.location, people: d.people.join('.'), note: d.note });
+        } else dates.forEach(function (dt) { entries.push({ id: 'd' + (seq++), date: dt, category: d.category, location: d.location, people: d.people.join('.'), note: d.note }); });
+        return later(month(+dates[0].slice(0, 4), +dates[0].slice(5, 7)));
+      },
+      deleteEntry: function (id) {
+        var e = entries.filter(function (x) { return x.id === id; })[0];
+        entries = entries.filter(function (x) { return x.id !== id; });
+        return later(month(+e.date.slice(0, 4), +e.date.slice(5, 7)));
+      },
+      saveLodging: function (d) {
+        if (!d.place) return fail('請選住宿地點');
+        if (!d.people.length) return fail('請選人員');
+        var dates; try { dates = expandDates(d.date, d.id ? '' : d.dateTo, false); } catch (e) { return fail(e.message); }
+        if (d.id) {
+          var e = lodging.filter(function (x) { return x.id === d.id; })[0];
+          Object.assign(e, { date: dates[0], place: d.place, people: d.people.join('.'), note: d.note });
+        } else dates.forEach(function (dt) { lodging.push({ id: 'l' + (seq++), date: dt, place: d.place, people: d.people.join('.'), note: d.note }); });
+        return later(month(+dates[0].slice(0, 4), +dates[0].slice(5, 7)));
+      },
+      deleteLodging: function (id) {
+        var e = lodging.filter(function (x) { return x.id === id; })[0];
+        lodging = lodging.filter(function (x) { return x.id !== id; });
+        return later(month(+e.date.slice(0, 4), +e.date.slice(5, 7)));
+      }
+    };
+  }
+
+  /* ---------- 小工具 ---------- */
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function dim(y, m) { return new Date(y, m, 0).getDate(); }
+  function weekdaysIn(y, m) { var n = 0; for (var d = 1; d <= dim(y, m); d++) { var w = new Date(y, m - 1, d).getDay(); if (w && w !== 6) n++; } return n; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function isLeave(cat) { return String(cat).indexOf('請假') >= 0; }
+  function shortCat(cat) { return String(cat).replace(/\s*[\(（].*$/, ''); }
+  /** 台積電廠區補全名：18P9 → F18P9，f22p4 → F22P4。 */
+  function normLoc(s) { s = String(s || '').trim(); var m = s.match(/^[Ff]?(\d{2})[Pp](\d+)$/); return m ? 'F' + m[1] + 'P' + m[2] : s; }
+  function expandDates(from, to, skip) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(from || '')) throw new Error('請選日期');
+    if (!to) return [from];
+    if (to < from) throw new Error('結束日期要在開始日期之後');
+    var out = [], d = new Date(+from.slice(0, 4), +from.slice(5, 7) - 1, +from.slice(8, 10)), i;
+    for (i = 0; i < 62; i++) {
+      var s = ymd(d); if (s > to) break;
+      if (!(skip && (d.getDay() === 0 || d.getDay() === 6))) out.push(s);
+      d.setDate(d.getDate() + 1);
+    }
+    if (i === 62) throw new Error('一次最多登記兩個月');
+    if (!out.length) throw new Error('這段日期都是六日');
+    return out;
+  }
+
+  var loadingCount = 0;
+  function busy(p) {
+    loadingCount++; $('loading').classList.add('on');
+    var done = function () { if (--loadingCount <= 0) { loadingCount = 0; $('loading').classList.remove('on'); } };
+    return p.then(function (v) { done(); return v; }, function (e) { done(); throw e; });
+  }
+  function loadingHTML(msg) {
+    return '<div class="skel-wrap" role="status"><div class="skel skel-hero"></div>' +
+      '<div class="skel-row"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>' +
+      '<p class="hint" style="text-align:center;margin-top:12px">' + esc(msg) + '</p></div>';
+  }
+  /* 彈窗進出：先顯示再加 .open 觸發過渡；關閉等退場播完才真正隱藏 */
+  function openModal(id) {
+    var m = $(id); clearTimeout(m._closeT); m.style.display = 'flex';
+    void m.offsetWidth; m.classList.add('open');
+  }
+  function closeModal(id) {
+    var m = $(id);
+    if (!m.classList.contains('open')) { m.style.display = 'none'; return; }
+    m.classList.remove('open'); clearTimeout(m._closeT);
+    m._closeT = setTimeout(function () { m.style.display = 'none'; }, REDUCED ? 0 : 280);
+  }
+  function toast(msg) { var t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('show'); }, 2600); }
+
+
+  /* ---------- 頁面切換（#home、#overview、#edit） ---------- */
+  var PAGES = { home: 'CS客服出差紀錄', overview: '月曆總覽', edit: '出勤登記／編輯', lodge: '住宿登記' };
+  function pageFromHash() { var h = (location.hash || '').replace('#', ''); return PAGES[h] ? h : 'home'; }
+  function setPage(p) {
+    var order = ['home', 'overview', 'edit', 'lodge'];
+    enterDir = p === S.page ? 'fade' : (order.indexOf(p) > order.indexOf(S.page) ? 'right' : 'left');
+    S.page = p; S.tab = p === 'lodge' ? 'lodge' : 'work';
+    $('menu').classList.remove('open'); $('menuBtn').setAttribute('aria-expanded', 'false');
+    // 網址列的 # 只當紀錄用，換頁靠這裡直接切：內嵌瀏覽器常把 # 連結的跳轉擋掉，
+    // 只靠 hashchange 的話選單選項會按了沒反應。
+    try { history.replaceState(null, '', '#' + p); } catch (e) {}
+    if (!S.settings) {
+      renderHeader();
+      if (!S.initError) $('main').innerHTML = loadingHTML('連線中…');
+      return;
+    }
+    if (p === 'home') loadHome(); else if (!S.data) load(); else render();
+    window.scrollTo && window.scrollTo(0, 0);
+  }
+
+  /* ---------- 畫面 ---------- */
+  function renderHeader() {
+    var p = S.page, monthPage = p !== 'home';
+    $('pageName').textContent = PAGES[p];
+    document.title = p === 'home' ? 'CS客服出差紀錄' : PAGES[p] + '｜CS客服出差紀錄';
+    document.querySelectorAll('.drop a').forEach(function (a) { a.classList.toggle('on', a.dataset.page === p); });
+    $('yearBox').hidden = !monthPage; $('months').hidden = !monthPage;
+    $('editTabs').hidden = p !== 'edit' && p !== 'lodge'; $('ovTabs').hidden = p !== 'overview';
+    $('yLabel').textContent = S.year ? S.year + ' 年' : '';
+    if (!$('months').children.length) {
+      var html = '';
+      for (var m = 1; m <= 12; m++) html += '<button type="button" data-m="' + m + '">' + m + '月</button>';
+      $('months').innerHTML = html;
+    }
+    $('months').querySelectorAll('[data-m]').forEach(function (b) { b.classList.toggle('on', +b.dataset.m === S.month); });
+    var on = $('months').querySelector('.on');
+    if (monthPage && on && on.scrollIntoView) on.scrollIntoView({ inline: 'center', block: 'nearest', behavior: REDUCED ? 'auto' : 'smooth' });
+    document.querySelectorAll('[data-tab]').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === S.tab); });
+    document.querySelectorAll('[data-view]').forEach(function (b) { b.classList.toggle('on', b.dataset.view === S.view); });
+  }
+
+  function render() {
+    renderHeader();
+    var html;
+    if (S.page === 'home') html = S.home ? renderHome() : loadingHTML('讀取中…');
+    else if (!S.data) html = loadingHTML('讀取中…');
+    else if (S.page === 'overview') html = renderOverview();
+    else html = S.view === 'grid' ? renderGrid() : renderList();
+    var main = $('main');
+    main.innerHTML = html;
+    main.classList.remove('enter-fade', 'enter-right', 'enter-left');
+    if (enterDir !== 'none') { void main.offsetWidth; main.classList.add('enter-' + enterDir); }
+    enterDir = 'fade';
+  }
+
+  function dateLabel(ds) {
+    var d = new Date(+ds.slice(0, 4), +ds.slice(5, 7) - 1, +ds.slice(8, 10));
+    return (d.getMonth() + 1) + '/' + d.getDate() + '（' + WD[d.getDay()] + '）';
+  }
+  function addDays(ds, n) { var d = new Date(+ds.slice(0, 4), +ds.slice(5, 7) - 1, +ds.slice(8, 10)); d.setDate(d.getDate() + n); return ymd(d); }
+  function sortByCat(list) {
+    var order = {}; S.settings.categories.forEach(function (c, i) { order[c.name] = i; });
+    return list.slice().sort(function (a, b) { return (isLeave(a.category) - isLeave(b.category)) || ((order[a.category] || 0) - (order[b.category] || 0)); });
+  }
+  function whoRow(e, kind) {
+    if (kind === 'l') return '<div class="who lodge" data-id="' + esc(e.id) + '" data-kind="l"><span class="loc">住 ' + esc(e.place) + '</span><span class="ppl">' + esc(e.people) + '</span></div>';
+    var leave = isLeave(e.category);
+    return '<div class="who' + (leave ? ' leave' : '') + '" data-id="' + esc(e.id) + '" data-kind="e"><span class="loc">' + esc(leave ? '請假' : (e.location || shortCat(e.category))) +
+      '</span><span class="ppl">' + esc(e.people) + (e.note ? ' <span class="note">' + esc(e.note) + '</span>' : '') + '</span></div>';
+  }
+
+  /* 主頁：今天誰在哪、接下來幾天、本月每人出差天數 */
+  function renderHome() {
+    var H = S.home, today = S.settings.today;
+    var t = new Date(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10));
+    var onDay = function (ds) { return sortByCat(H.entries.filter(function (e) { return e.date === ds; })); };
+    var lodgeOn = function (ds) { return H.lodging.filter(function (e) { return e.date === ds; }); };
+    var h = '<section class="hero"><h2>CS客服出差紀錄</h2><p>' + t.getFullYear() + ' 年 ' + (t.getMonth() + 1) + ' 月 ' + t.getDate() + ' 日 星期' + WD[t.getDay()] + '</p>' +
+      '<div class="go"><a class="main" href="#overview">看月曆總覽</a><a href="#edit">出勤登記</a><a href="#lodge">住宿登記</a></div></section><div class="cards">';
+    var todayList = onDay(today), todayLodge = lodgeOn(today);
+    h += '<div class="card"><h3>今天誰在哪<small>' + dateLabel(today) + '</small></h3>' +
+      (todayList.length || todayLodge.length ? todayList.map(function (e) { return whoRow(e, 'e'); }).join('') + todayLodge.map(function (e) { return whoRow(e, 'l'); }).join('')
+        : '<p class="muted">今天還沒有人登記出差。</p>') + '</div>';
+    var wk = '';
+    for (var i = 1; i <= 6; i++) {
+      var ds = addDays(today, i), wd = new Date(+ds.slice(0, 4), +ds.slice(5, 7) - 1, +ds.slice(8, 10)).getDay();
+      var list = onDay(ds);
+      if (!list.length && (wd === 0 || wd === 6)) continue;
+      wk += '<div class="wkday"><b>' + dateLabel(ds) + '</b>' + (list.length ? list.map(function (e) { return whoRow(e, 'e'); }).join('') : '<div class="who"><span class="muted">沒有登記</span></div>') + '</div>';
+    }
+    h += '<div class="card"><h3>接下來幾天</h3>' + (wk || '<p class="muted">接下來幾天沒有登記。</p>') + '</div>';
+    var ym = today.slice(0, 7), count = {};
+    H.entries.forEach(function (e) {
+      if (e.date.slice(0, 7) !== ym || isLeave(e.category)) return;
+      String(e.people).split('.').filter(Boolean).forEach(function (p) { (count[p] = count[p] || {})[e.date] = 1; });
+    });
+    var people = S.settings.people.slice(); Object.keys(count).forEach(function (p) { if (people.indexOf(p) < 0) people.push(p); });
+    var rows = people.map(function (p) { return { p: p, n: count[p] ? Object.keys(count[p]).length : 0 }; }).sort(function (a, b) { return b.n - a.n; });
+    var max = Math.max.apply(null, rows.map(function (r) { return r.n; }).concat([1]));
+    h += '<div class="card"><h3>本月出差天數<small>' + (t.getMonth() + 1) + ' 月，不含請假</small></h3><div class="bars">' + rows.map(function (r) {
+      return '<div class="b"><span>' + esc(r.p) + '</span><span class="track"><span class="fill" style="display:block;width:' + Math.round(r.n / max * 100) + '%"></span></span><span class="n">' + r.n + ' 天</span></div>';
+    }).join('') + '</div></div>';
+    return h + '</div>';
+  }
+
+  /* 月曆總覽：不分工作類別，直接看誰去哪 */
+  /** 一天的事件：出差在上、請假固定排在格子最下面。 */
+  function ovEvents(ds) {
+    var who = $('ovPerson').value, out = [], leaves = [];
+    var has = function (e) { return !who || String(e.people).split('.').indexOf(who) >= 0; };
+    sortByCat(S.data.entries.filter(function (e) { return e.date === ds; })).forEach(function (e) {
+      var leave = isLeave(e.category);
+      (leave ? leaves : out).push('<span class="ev' + (leave ? ' leave' : '') + (has(e) ? '' : ' dim') + '" data-id="' + esc(e.id) + '" data-kind="e"><b>' +
+        esc(leave ? '請假' : (e.location || shortCat(e.category))) + '</b> ' + esc(String(e.people).replace(/\./g, ' ')) + '</span>');
+    });
+    var html = out.join('') + (leaves.length ? '<div class="leaves">' + leaves.join('') + '</div>' : '');
+    return { html: html, n: out.length + leaves.length };
+  }
+  function renderOverview() {
+    // 手機、桌面都用同一張 7 欄月曆格子；手機靠 CSS 把格子與字縮小，不改成條列
+    var y = S.year, m = S.month, n = dim(y, m), today = S.settings.today;
+    var h = '<div class="cal">' + WD.map(function (w, i) { return '<div class="h' + (i === 0 || i === 6 ? ' we' : '') + '">' + w + '</div>'; }).join('');
+    var first = new Date(y, m - 1, 1).getDay();
+    for (var i = 0; i < first; i++) h += '<div class="c out"></div>';
+    for (var d = 1; d <= n; d++) {
+      var ds = y + '-' + pad(m) + '-' + pad(d), wd = new Date(y, m - 1, d).getDay();
+      h += '<div class="c' + (ds === today ? ' td' : (wd === 0 || wd === 6 ? ' we' : '')) + '" data-day="' + ds + '"><div class="num">' + d + '</div>' + ovEvents(ds).html + '</div>';
+    }
+    var tail = (7 - (first + n) % 7) % 7;
+    for (var j = 0; j < tail; j++) h += '<div class="c out"></div>';
+    return h + '</div><p class="hint">點日期可以新增，點某一筆可以修改。</p>';
+  }
+
+  function rowsFor() {
+    var st = S.settings;
+    if (S.tab === 'lodge') {
+      var places = st.lodgings.slice();
+      S.data.lodging.forEach(function (e) { if (places.indexOf(e.place) < 0) places.push(e.place); });
+      return places.map(function (p) { return { key: p, label: p, items: S.data.lodging.filter(function (e) { return e.place === p; }) }; });
+    }
+    var cats = st.categories.map(function (c) { return c.name; });
+    S.data.entries.forEach(function (e) { if (cats.indexOf(e.category) < 0) cats.push(e.category); });
+    return cats.map(function (c) { return { key: c, label: c, items: S.data.entries.filter(function (e) { return e.category === c; }) }; });
+  }
+
+  function chip(e) {
+    if (S.tab === 'lodge') return '<span class="chip lodge" data-id="' + esc(e.id) + '" data-kind="l"><b>' + esc(e.people) + '</b>' + (e.note ? '<i>' + esc(e.note) + '</i>' : '') + '</span>';
+    var leave = isLeave(e.category);
+    return '<span class="chip' + (leave ? ' leave' : '') + '" data-id="' + esc(e.id) + '" data-kind="e">' +
+      (e.location ? '<b>' + esc(e.location) + '</b>' : '') + esc(e.people) + (e.note ? ' <i>' + esc(e.note) + '</i>' : '') + '</span>';
+  }
+
+  function renderGrid() {
+    var y = S.year, m = S.month, n = dim(y, m), today = S.settings.today;
+    var h = '<div class="gridwrap"><table class="grid"><thead><tr><th class="cat">' + (S.tab === 'lodge' ? '住宿地點' : '工作項目') + '</th>';
+    for (var d = 1; d <= n; d++) {
+      var wd = new Date(y, m - 1, d).getDay(), ds = y + '-' + pad(m) + '-' + pad(d);
+      h += '<th class="' + (ds === today ? 'td' : (wd === 0 || wd === 6 ? 'we' : '')) + '">' + m + '/' + d + '<small>' + WD[wd] + '</small></th>';
+    }
+    h += '</tr></thead><tbody>';
+    rowsFor().forEach(function (row) {
+      h += '<tr><th class="cat">' + esc(row.label) + '</th>';
+      for (var d = 1; d <= n; d++) {
+        var ds = y + '-' + pad(m) + '-' + pad(d), wd = new Date(y, m - 1, d).getDay();
+        var items = row.items.filter(function (e) { return e.date === ds; });
+        h += '<td class="' + (ds === today ? 'td' : (wd === 0 || wd === 6 ? 'we' : '')) + '" data-date="' + ds + '" data-key="' + esc(row.key) + '">' + items.map(chip).join('') + '</td>';
+      }
+      h += '</tr>';
+    });
+    if (S.tab === 'lodge') {
+      var wdays = weekdaysIn(y, m);
+      h += '</tbody></table></div><p class="hint">本月住宿數：' + rowsFor().map(function (r) {
+        var days = {}; r.items.forEach(function (e) { days[e.date] = 1; });
+        var c = Object.keys(days).length;
+        return esc(r.label) + ' ' + c + ' 天（' + (wdays ? Math.round(c / wdays * 1000) / 10 : 0) + '%）';
+      }).join('、') + '。住宿率＝有人住的天數 ÷ 平日天數。</p>';
+      return h;
+    }
+    return h + '</tbody></table></div>';
+  }
+
+  function renderList() {
+    var y = S.year, m = S.month, n = dim(y, m), today = S.settings.today, h = '';
+    var lodge = S.tab === 'lodge', list = lodge ? S.data.lodging : S.data.entries;
+    var order = {}; rowsFor().forEach(function (r, i) { order[r.key] = i; });
+    var any = false;
+    for (var d = 1; d <= n; d++) {
+      var ds = y + '-' + pad(m) + '-' + pad(d), wd = new Date(y, m - 1, d).getDay();
+      var items = list.filter(function (e) { return e.date === ds; }).sort(function (a, b) {
+        return (order[lodge ? a.place : a.category] || 0) - (order[lodge ? b.place : b.category] || 0);
+      });
+      var weekend = wd === 0 || wd === 6;
+      if (!items.length && weekend) continue; // 沒資料的六日不顯示，清單比較短
+      any = any || items.length > 0;
+      h += '<div class="day' + (weekend ? ' we' : '') + (ds === today ? ' today' : '') + '"><div class="dayhead"><strong>' + m + '/' + d +
+        '</strong><span class="wd">週' + WD[wd] + (ds === today ? '・今天' : '') + '</span><button data-add="' + ds + '">＋</button></div>';
+      items.forEach(function (e) {
+        if (lodge) {
+          h += '<div class="item" data-id="' + esc(e.id) + '" data-kind="l"><span class="tag lodge">' + esc(e.place) + '</span><span class="main">' + esc(e.people) +
+            (e.note ? ' <span class="note">' + esc(e.note) + '</span>' : '') + '</span></div>';
+        } else {
+          h += '<div class="item" data-id="' + esc(e.id) + '" data-kind="e"><span class="tag' + (isLeave(e.category) ? ' leave' : '') + '">' + esc(shortCat(e.category)) +
+            '</span><span class="main">' + (e.location ? '<b>' + esc(e.location) + '</b>　' : '') + esc(e.people) +
+            (e.note ? ' <span class="note">' + esc(e.note) + '</span>' : '') + '</span></div>';
+        }
+      });
+      h += '</div>';
+    }
+    if (!any) h = '<div class="empty">這個月還沒有紀錄，按右下角「＋ 登記」開始。</div>' + h;
+    return h;
+  }
+
+  /* ---------- 讀資料 ---------- */
+  function load() {
+    S.data = null; render();
+    var y = S.year, m = S.month;
+    busy(api.getMonth(y, m)).then(function (d) { if (d.year === S.year && d.month === S.month) { S.data = d; render(); } })
+      .catch(function (e) { $('main').innerHTML = '<div class="empty">讀取失敗：' + esc(e.message) + '</div>'; });
+  }
+  function go(y, m) {
+    if (m < 1) { y--; m = 12; } if (m > 12) { y++; m = 1; }
+    var diff = (y * 12 + m) - (S.year * 12 + S.month);
+    enterDir = diff > 0 ? 'right' : (diff < 0 ? 'left' : 'fade');
+    S.year = y; S.month = m;
+    load();
+  }
+  /** 主頁要今天這個月，加上接下來 6 天跨到的下個月。 */
+  function loadHome() {
+    S.home = null; render();
+    var t = S.settings.today, y = +t.slice(0, 4), m = +t.slice(5, 7), end = addDays(t, 6);
+    var jobs = [api.getMonth(y, m)];
+    if (end.slice(0, 7) !== t.slice(0, 7)) jobs.push(api.getMonth(+end.slice(0, 4), +end.slice(5, 7)));
+    busy(Promise.all(jobs)).then(function (res) {
+      var h = { entries: [], lodging: [] };
+      res.forEach(function (r) { h.entries = h.entries.concat(r.entries); h.lodging = h.lodging.concat(r.lodging); });
+      S.home = h; if (S.page === 'home') render();
+    }).catch(function (e) { if (S.page === 'home') $('main').innerHTML = '<div class="empty">讀取失敗：' + esc(e.message) + '</div>'; });
+  }
+
+  /* ---------- 表單 ---------- */
+  var picked = [];
+  function openForm(opts) {
+    var st = S.settings, e = opts.entry;
+    var lodge = opts.kind ? opts.kind === 'l' : S.page === 'lodge';
+    S.edit = e || null; S.formLodge = lodge;
+    $('fDate').value = e ? e.date : (opts.date || defaultDate());
+    $('fDateTo').value = '';
+    $('toWrap').hidden = !!e;
+    $('fPlace').innerHTML = st.lodgings.map(function (p) { return '<option>' + esc(p) + '</option>'; }).join('');
+    if (e && lodge && st.lodgings.indexOf(e.place) < 0) $('fPlace').insertAdjacentHTML('beforeend', '<option>' + esc(e.place) + '</option>');
+    $('fCat').value = e && !lodge ? e.category : (opts.key && !lodge ? opts.key : (st.categories[0] ? st.categories[0].name : ''));
+    $('fNewCat').value = '';
+    renderCats();
+    $('fPlace').value = e && lodge ? e.place : (opts.key && lodge ? opts.key : st.lodgings[0]);
+    $('fLoc').value = e && !lodge ? e.location : '';
+    $('fNote').value = e ? e.note : '';
+    var ppl = e ? String(e.people).split('.').filter(Boolean) : [];
+    picked = ppl.slice();
+    $('fNewPerson').value = '';
+    renderPeople();
+    renderLocs();
+    syncKind();
+    $('fDel').hidden = !e; delete $('fDel').dataset.sure; $('fDel').textContent = '刪除';
+    $('fErr').textContent = ''; $('fSave').disabled = false;
+    openModal('modal');
+  }
+  function syncKind() {
+    var lodge = S.formLodge;
+    $('fTitle').textContent = (S.edit ? '修改' : '新增') + (lodge ? '住宿' : '出勤');
+    $('skipWrap').hidden = !!S.edit || lodge;
+    $('catWrap').hidden = lodge; $('placeWrap').hidden = !lodge;
+    syncLeave();
+  }
+  function defaultDate() {
+    var t = S.settings.today;
+    if (S.page === 'home') return t;
+    return t.slice(0, 7) === S.year + '-' + pad(S.month) ? t : S.year + '-' + pad(S.month) + '-01';
+  }
+  /** 人員：名單裡的每個人一顆按鈕，後面有 × 可以從名單拿掉；舊紀錄裡、已不在名單的人用虛線顯示。 */
+  function renderPeople() {
+    var list = S.settings.people;
+    var extras = picked.filter(function (p) { return list.indexOf(p) < 0; });
+    $('fPeople').innerHTML = list.map(function (p) {
+      return '<span class="opt"><button type="button" class="' + (picked.indexOf(p) >= 0 ? 'on' : '') + '" data-p="' + esc(p) + '">' + esc(p) + '</button>' +
+        '<button type="button" class="x" aria-label="從名單拿掉 ' + esc(p) + '" title="從名單拿掉" data-delp="' + esc(p) + '">×</button></span>';
+    }).join('') + extras.map(function (p) {
+      return '<button type="button" class="opt extra on" data-p="' + esc(p) + '" title="不在名單裡">' + esc(p) + '</button>';
+    }).join('');
+  }
+  /** 工作類別：單選按鈕，後面有 × 可以拿掉；舊紀錄的類別已不在選項時用虛線顯示。 */
+  function renderCats() {
+    var cur = $('fCat').value, cats = S.settings.categories.map(function (c) { return c.name; });
+    var html = cats.map(function (c) {
+      return '<span class="opt"><button type="button" class="' + (c === cur ? 'on' : '') + '" data-cat="' + esc(c) + '">' + esc(c) + '</button>' +
+        '<button type="button" class="x" aria-label="拿掉類別 ' + esc(c) + '" title="從選項拿掉" data-delcat="' + esc(c) + '">×</button></span>';
+    }).join('');
+    if (cur && cats.indexOf(cur) < 0) html += '<button type="button" class="opt extra on" data-cat="' + esc(cur) + '" title="不在選項裡">' + esc(cur) + '</button>';
+    $('catChips').innerHTML = html;
+  }
+  function renderLocs() {
+    var st = S.settings;
+    $('locList').innerHTML = st.locations.map(function (l) { return '<option value="' + esc(l) + '">'; }).join('');
+    $('locQuick').innerHTML = st.locations.map(function (l) {
+      return '<span class="opt"><button type="button" class="' + (normLoc($('fLoc').value) === l ? 'on' : '') + '" data-loc="' + esc(l) + '">' + esc(l) + '</button>' +
+        '<button type="button" class="x" aria-label="拿掉地點 ' + esc(l) + '" title="從選項拿掉" data-delloc="' + esc(l) + '">×</button></span>';
+    }).join('');
+  }
+  function changeOption(fn, list, value, msg) {
+    busy(api[fn]({ list: list, value: value })).then(function (st) {
+      S.settings.people = st.people; S.settings.locations = st.locations; S.settings.categories = st.categories;
+      if (list === 'people') { renderPeople(); fillPersonFilter(); }
+      else if (list === 'categories') { renderCats(); syncLeave(); if (S.page !== 'home' && S.data) render(); }
+      else renderLocs();
+      toast(msg);
+    }).catch(function (e) { $('fErr').textContent = e.message; });
+  }
+  function fillPersonFilter() {
+    var cur = $('ovPerson').value;
+    $('ovPerson').innerHTML = '<option value="">全部的人</option>' + S.settings.people.map(function (p) { return '<option>' + esc(p) + '</option>'; }).join('');
+    $('ovPerson').value = S.settings.people.indexOf(cur) >= 0 ? cur : '';
+  }
+  function syncLeave() { $('locWrap').hidden = S.formLodge || isLeave($('fCat').value); }
+  function closeForm() { closeModal('modal'); S.edit = null; }
+  function formPeople() {
+    var seen = {};
+    return picked.filter(function (p) { if (seen[p]) return false; seen[p] = 1; return true; });
+  }
+  function afterChange(d) {
+    S.home = null;
+    if (S.page === 'home') { S.data = null; loadHome(); return; }
+    S.year = d.year; S.month = d.month; S.data = d; render();
+  }
+  function save() {
+    var lodge = S.formLodge, e = S.edit;
+    var data = { id: e ? e.id : '', oldDate: e ? e.date : '', date: $('fDate').value, dateTo: $('fDateTo').value,
+                 skipWeekend: $('fSkip').checked, people: formPeople(), note: $('fNote').value.trim() };
+    if (lodge) data.place = $('fPlace').value;
+    else { data.category = $('fCat').value; data.location = isLeave(data.category) ? '' : normLoc($('fLoc').value); }
+    if (!data.date) { $('fErr').textContent = '請選日期'; return; }
+    if (!data.people.length) { $('fErr').textContent = '請選人員'; return; }
+    if (!lodge && !data.category) { $('fErr').textContent = '請選工作類別'; return; }
+    if (!lodge && !isLeave(data.category) && !data.location) { $('fErr').textContent = '請填地點'; return; }
+    $('fSave').disabled = true; $('fErr').textContent = '';
+    busy(lodge ? api.saveLodging(data) : api.saveEntry(data)).then(function (d) {
+      if (data.location && S.settings.locations.indexOf(data.location) < 0) S.settings.locations.push(data.location);
+      closeForm(); toast('已儲存'); afterChange(d);
+    }).catch(function (err) { $('fSave').disabled = false; $('fErr').textContent = err.message; });
+  }
+  function del() {
+    var e = S.edit; if (!e) return;
+    var b = $('fDel');
+    if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = '再按一次刪除'; return; }
+    busy(S.formLodge ? api.deleteLodging(e.id) : api.deleteEntry(e.id)).then(function (d) {
+      closeForm(); toast('已刪除'); afterChange(d);
+    }).catch(function (err) { $('fErr').textContent = err.message; });
+  }
+  function findById(id, kind) {
+    var src = S.page === 'home' ? S.home : S.data;
+    if (!src) return null;
+    var list = kind === 'l' ? src.lodging : src.entries;
+    return list.filter(function (e) { return String(e.id) === String(id); })[0];
+  }
+
+  /* ---------- 匯出 Excel ---------- */
+
+  /** 出勤月表：類別 × 日期；同類別同一天有幾筆，就往下開幾組地點／人員（跟原本出缺勤表一樣）。 */
+  function monthGrid(year, month, categories, entries) {
+    var days = dim(year, month), cols = 3 + days;
+    var header = [year + '年' + MONTH_NAMES[month - 1] + '月', 'Date', ''], wk = ['', '工作項目', ''];
+    for (var d = 1; d <= days; d++) { header.push(month + '/' + d); wk.push(WD[new Date(year, month - 1, d).getDay()]); }
+    var rows = [header, wk], catStarts = [];
+    var byCat = {};
+    entries.forEach(function (e) { (byCat[e.category] = byCat[e.category] || []).push(e); });
+    var catList = categories.slice();
+    Object.keys(byCat).forEach(function (name) { if (!catList.some(function (c) { return c.name === name; })) catList.push({ name: name, slots: 1 }); });
+    catList.forEach(function (cat) {
+      var perDay = {};
+      (byCat[cat.name] || []).forEach(function (e) { var dd = +e.date.slice(8, 10); (perDay[dd] = perDay[dd] || []).push(e); });
+      var maxN = cat.slots || 1;
+      Object.keys(perDay).forEach(function (k) { maxN = Math.max(maxN, perDay[k].length); });
+      var leave = isLeave(cat.name), start = rows.length;
+      for (var s = 0; s < maxN; s++) {
+        var locRow = [s === 0 ? cat.name : '', '', '地點'], pplRow = [leave && s === 0 ? cat.name : '', '', '人員'];
+        for (var d2 = 1; d2 <= days; d2++) {
+          var e = (perDay[d2] || [])[s];
+          locRow.push(e ? e.location : '');
+          pplRow.push(e ? e.people + (e.note ? '（' + e.note + '）' : '') : '');
+        }
+        if (leave) rows.push(pplRow); else rows.push(locRow, pplRow);
+      }
+      catStarts.push({ start: start, end: rows.length - 1 });
+    });
+    rows.forEach(function (r) { while (r.length < cols) r.push(''); });
+    return { rows: rows, days: days, firstDayCol: 4, width: cols, cats: catStarts };
+  }
+
+  /** 住宿月表：地點 × 日期，最後兩欄是住宿數、住宿率。 */
+  function lodgeGrid(year, month, lodgings, list) {
+    var days = dim(year, month), width = 2 + days + 2;
+    var header = [year + '年' + MONTH_NAMES[month - 1] + '月', ''], wk = ['住宿地點', ''];
+    for (var d = 1; d <= days; d++) { header.push(month + '/' + d); wk.push(WD[new Date(year, month - 1, d).getDay()]); }
+    header.push('住宿數', '住宿率'); wk.push('', '');
+    var places = lodgings.slice();
+    list.forEach(function (e) { if (places.indexOf(e.place) < 0) places.push(e.place); });
+    var workdays = weekdaysIn(year, month), rows = [header, wk];
+    places.forEach(function (p) {
+      var row = [p, ''], n = 0;
+      for (var d2 = 1; d2 <= days; d2++) {
+        var key = year + '-' + pad(month) + '-' + pad(d2);
+        var who = list.filter(function (e) { return e.place === p && e.date === key; }).map(function (e) { return e.people; }).join('.');
+        if (who) n++;
+        row.push(who);
+      }
+      row.push(n, workdays ? Math.round(n / workdays * 1000) / 1000 : 0);
+      rows.push(row);
+    });
+    return { rows: rows, days: days, firstDayCol: 3, width: width, rateCol: width };
+  }
+
+  /**
+   * 做出 Excel 活頁簿。opt = {settings, year, months:[1..12], entries, lodging, work, lodge, raw}
+   * 傳回 ExcelJS 的 Workbook。
+   */
+  function buildWorkbook(ExcelJS, opt) {
+    var wb = new ExcelJS.Workbook();
+    wb.creator = '客服部出缺勤登記';
+    var y = opt.year, months = opt.months, single = months.length === 1;
+    var label = single ? y + '年' + months[0] + '月' : (months.length === 12 ? y + '年' : y + '年' + months[0] + '-' + months[months.length - 1] + '月');
+    var inMonths = function (e) { return +e.date.slice(0, 4) === y && months.indexOf(+e.date.slice(5, 7)) >= 0; };
+    var entries = opt.entries.filter(inMonths), lodging = opt.lodging.filter(inMonths);
+    var HEAD = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDBE7F5' } };
+    var WEEKEND = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F1F1' } };
+    var thin = { style: 'thin', color: { argb: 'FFBBBBBB' } };
+    var border = { top: thin, left: thin, bottom: thin, right: thin };
+
+    function writeBlocks(ws, blocks) {
+      var r0 = 1;
+      blocks.forEach(function (b) {
+        b.rows.forEach(function (vals, i) {
+          var row = ws.getRow(r0 + i);
+          vals.forEach(function (v, c) {
+            if (c >= b.width) return;
+            var cell = row.getCell(c + 1);
+            cell.value = v === '' ? null : v;
+            cell.border = border;
+            cell.alignment = { vertical: 'middle', wrapText: true, horizontal: c + 1 >= b.firstDayCol ? 'center' : 'left' };
+            if (i < 2) { cell.fill = HEAD; cell.font = { bold: true }; }
+            else {
+              if (c === 0) cell.font = { bold: true };
+              var d = c + 1 - b.firstDayCol + 1;
+              if (d >= 1 && d <= b.days) { var w = new Date(y, b.month - 1, d).getDay(); if (w === 0 || w === 6) cell.fill = WEEKEND; }
+              if (b.rateCol && c + 1 === b.rateCol) cell.numFmt = '0.0%';
+            }
+          });
+        });
+        (b.cats || []).forEach(function (cr) { if (cr.end > cr.start) ws.mergeCells(r0 + cr.start, 1, r0 + cr.end, 2); });
+        r0 += b.rows.length + 1;
+      });
+      return r0;
+    }
+
+    if (opt.work) {
+      var ws = wb.addWorksheet(label + '出勤', { views: [{ state: 'frozen', xSplit: 3 }] });
+      var blocks = months.map(function (m) {
+        var g = monthGrid(y, m, opt.settings.categories, entries.filter(function (e) { return +e.date.slice(5, 7) === m; }));
+        g.month = m; return g;
+      });
+      writeBlocks(ws, blocks);
+      ws.getColumn(1).width = 22; ws.getColumn(2).width = 6; ws.getColumn(3).width = 6;
+      for (var c = 4; c <= 34; c++) ws.getColumn(c).width = 10;
+    }
+    if (opt.lodge) {
+      var wl = wb.addWorksheet(label + '住宿', { views: [{ state: 'frozen', xSplit: 2 }] });
+      var lb = months.map(function (m) {
+        var g = lodgeGrid(y, m, opt.settings.lodgings, lodging.filter(function (e) { return +e.date.slice(5, 7) === m; }));
+        g.month = m; return g;
+      });
+      var next = writeBlocks(wl, lb);
+      wl.getCell(next, 1).value = '住宿率＝有人住的天數 ÷ 當月平日（週一到週五）天數';
+      wl.getCell(next, 1).font = { color: { argb: 'FF666666' } };
+      wl.getColumn(1).width = 12; wl.getColumn(2).width = 2;
+      for (var c2 = 3; c2 <= 35; c2++) wl.getColumn(c2).width = 9;
+    }
+    if (opt.raw) {
+      var byDate = function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; };
+      var addList = function (name, headers, rows) {
+        var s = wb.addWorksheet(name, { views: [{ state: 'frozen', ySplit: 1 }] });
+        s.addRow(headers);
+        rows.forEach(function (r) { s.addRow(r); });
+        s.getRow(1).eachCell(function (cell) { cell.fill = HEAD; cell.font = { bold: true }; });
+        s.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: headers.length } };
+        headers.forEach(function (h, i) { s.getColumn(i + 1).width = [12, 6, 24, 12, 16, 24][i] || 14; });
+      };
+      var wdOf = function (ds) { return WD[new Date(+ds.slice(0, 4), +ds.slice(5, 7) - 1, +ds.slice(8, 10)).getDay()]; };
+      if (opt.work) addList('出勤清單', ['日期', '星期', '類別', '地點', '人員', '備註'],
+        entries.slice().sort(byDate).map(function (e) { return [e.date, wdOf(e.date), e.category, e.location, e.people, e.note]; }));
+      if (opt.lodge) addList('住宿清單', ['日期', '星期', '住宿地點', '人員', '備註'],
+        lodging.slice().sort(byDate).map(function (e) { return [e.date, wdOf(e.date), e.place, e.people, e.note]; }));
+      if (!opt.work && !opt.lodge) {
+        addList('出勤清單', ['日期', '星期', '類別', '地點', '人員', '備註'],
+          entries.slice().sort(byDate).map(function (e) { return [e.date, wdOf(e.date), e.category, e.location, e.people, e.note]; }));
+        addList('住宿清單', ['日期', '星期', '住宿地點', '人員', '備註'],
+          lodging.slice().sort(byDate).map(function (e) { return [e.date, wdOf(e.date), e.place, e.people, e.note]; }));
+      }
+    }
+    return { wb: wb, filename: '客服部出缺勤_' + label + '.xlsx' };
+  }
+
+  var excelLib = null;
+  function loadExcelJS() {
+    if (window.ExcelJS) return Promise.resolve(window.ExcelJS);
+    if (excelLib) return excelLib;
+    // 先找跟網頁放在一起的 exceljs.min.js，找不到再從網路 CDN 載入
+    var srcs = ['assets/exceljs.min.js', 'exceljs.min.js', 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js', 'https://unpkg.com/exceljs@4.4.0/dist/exceljs.min.js'];
+    excelLib = new Promise(function (resolve, reject) {
+      (function next(i) {
+        if (i >= srcs.length) { excelLib = null; reject(new Error('Excel 元件載入失敗，請確認 exceljs.min.js 跟網頁放在同一個資料夾')); return; }
+        var s = document.createElement('script');
+        s.src = srcs[i];
+        s.onload = function () { window.ExcelJS ? resolve(window.ExcelJS) : next(i + 1); };
+        s.onerror = function () { s.remove(); next(i + 1); };
+        document.head.appendChild(s);
+      })(0);
+    });
+    return excelLib;
+  }
+
+  function openExport() {
+    $('xMonthLabel').textContent = '這個月（' + S.year + ' 年 ' + S.month + ' 月）';
+    $('xYearLabel').textContent = '整年（' + S.year + ' 年 1–12 月）';
+    var opts = ''; for (var m = 1; m <= 12; m++) opts += '<option value="' + m + '">' + m + ' 月</option>';
+    $('xFrom').innerHTML = opts; $('xTo').innerHTML = opts;
+    $('xFrom').value = 1; $('xTo').value = S.month;
+    $('xErr').textContent = ''; $('xGo').disabled = false; $('xGo').textContent = '下載';
+    syncExport();
+    openModal('xModal');
+  }
+  function syncExport() {
+    var v = document.querySelector('input[name=xRange]:checked').value;
+    $('xCustom').hidden = v !== 'custom';
+  }
+  function doExport() {
+    var range = document.querySelector('input[name=xRange]:checked').value;
+    var work = $('xWork').checked, lodge = $('xLodge').checked, raw = $('xRaw').checked;
+    if (!work && !lodge && !raw) { $('xErr').textContent = '至少勾一個內容'; return; }
+    var months = [];
+    if (range === 'month') months = [S.month];
+    else if (range === 'year') for (var m = 1; m <= 12; m++) months.push(m);
+    else {
+      var a = +$('xFrom').value, b = +$('xTo').value;
+      if (b < a) { $('xErr').textContent = '結束月份要在開始月份之後'; return; }
+      for (var m2 = a; m2 <= b; m2++) months.push(m2);
+    }
+    $('xGo').disabled = true; $('xGo').textContent = '準備中…'; $('xErr').textContent = '';
+    var year = S.year;
+    busy(Promise.all([loadExcelJS(), api.getYear(year)])).then(function (res) {
+      var out = buildWorkbook(res[0], { settings: S.settings, year: year, months: months, entries: res[1].entries, lodging: res[1].lodging, work: work, lodge: lodge, raw: raw });
+      return out.wb.xlsx.writeBuffer().then(function (buf) {
+        var url = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+        var link = document.createElement('a'); link.href = url; link.download = out.filename; document.body.appendChild(link); link.click(); link.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+        closeModal('xModal');
+        toast(apiUrl ? '已下載 ' + out.filename : '已產生 ' + out.filename + '（預覽頁不能下載檔案，放上網站後就會下載）');
+      });
+    }).catch(function (e) { $('xErr').textContent = e.message; $('xGo').disabled = false; $('xGo').textContent = '下載'; });
+  }
+  window.__test = { expandDates: expandDates, buildWorkbook: buildWorkbook, monthGrid: monthGrid, lodgeGrid: lodgeGrid };
+
+  /* ---------- 事件 ---------- */
+  function notReady() { toast(S.initError ? '還沒連上資料庫，請先按「重新連線」' : '連線中，請稍等一下'); }
+  $('yPrev').onclick = function () { if (!S.settings) return notReady(); go(S.year - 1, S.month); };
+  $('yNext').onclick = function () { if (!S.settings) return notReady(); go(S.year + 1, S.month); };
+  $('months').onclick = function (ev) { var b = ev.target.closest('[data-m]'); if (!b) return; if (!S.settings) return notReady(); go(S.year, +b.dataset.m); };
+  document.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { S.tab = b.dataset.tab; enterDir = 'fade'; render(); }; });
+  document.querySelectorAll('[data-view]').forEach(function (b) { b.onclick = function () { S.view = b.dataset.view; enterDir = 'fade'; render(); }; });
+  $('ovPerson').onchange = function () { enterDir = 'none'; render(); };
+  // 選單：滑鼠移上去由 CSS 展開；手機沒有滑鼠，點一下按鈕展開／收起
+  $('menuBtn').onclick = function (ev) {
+    ev.stopPropagation();
+    var open = $('menu').classList.toggle('open');
+    this.setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+  document.addEventListener('click', function (ev) { if (!ev.target.closest('#menu')) $('menu').classList.remove('open'); });
+  window.addEventListener('hashchange', function () { setPage(pageFromHash()); });
+  // 選單和主頁的頁面連結：攔下點擊直接切頁，不讓瀏覽器去跳 #（內嵌環境會擋，選項就按不動）
+  document.addEventListener('click', function (ev) {
+    var a = ev.target.closest('a[href^="#"]');
+    if (!a) return;
+    var p = (a.getAttribute('href') || '').replace('#', '');
+    if (!PAGES[p]) return;
+    ev.preventDefault();
+    setPage(p);
+  });
+  $('main').onclick = function (ev) {
+    var c = ev.target.closest('[data-id]');
+    if (c) { var e = findById(c.dataset.id, c.dataset.kind); if (e) openForm({ entry: e, kind: c.dataset.kind }); return; }
+    if (!S.data && S.page !== 'home') return;
+    var a = ev.target.closest('[data-add]'); if (a) { openForm({ date: a.dataset.add }); return; }
+    var td = ev.target.closest('td[data-date]'); if (td) { openForm({ date: td.dataset.date, key: td.dataset.key }); return; }
+    var day = ev.target.closest('[data-day]'); if (day) openForm({ date: day.dataset.day, kind: 'e' });
+  };
+  $('fab').onclick = function () { if (!S.settings) return notReady(); openForm({}); };
+  $('fPeople').onclick = function (ev) {
+    var x = ev.target.closest('[data-delp]');
+    if (x) { var who = x.dataset.delp; picked = picked.filter(function (p) { return p !== who; }); changeOption('removeOption', 'people', who, '已把 ' + who + ' 從名單拿掉'); return; }
+    var b = ev.target.closest('[data-p]'); if (!b) return;
+    var p = b.dataset.p, i = picked.indexOf(p);
+    if (i >= 0) picked.splice(i, 1); else picked.push(p);
+    b.classList.toggle('on', i < 0);
+  };
+  function addPerson() {
+    var v = $('fNewPerson').value.trim(); if (!v) { $('fNewPerson').focus(); return; }
+    if (picked.indexOf(v) < 0) picked.push(v);
+    $('fNewPerson').value = '';
+    changeOption('addOption', 'people', v, '已把 ' + v + ' 加進名單');
+  }
+  $('fAddPerson').onclick = addPerson;
+  $('fNewPerson').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); addPerson(); } });
+  $('locQuick').onclick = function (ev) {
+    var x = ev.target.closest('[data-delloc]');
+    if (x) { changeOption('removeOption', 'locations', x.dataset.delloc, '已拿掉 ' + x.dataset.delloc); return; }
+    var b = ev.target.closest('[data-loc]'); if (b) { $('fLoc').value = b.dataset.loc; renderLocs(); }
+  };
+  $('fLoc').addEventListener('blur', function () { this.value = normLoc(this.value); });
+  $('catChips').onclick = function (ev) {
+    var x = ev.target.closest('[data-delcat]');
+    if (x) { changeOption('removeOption', 'categories', x.dataset.delcat, '已拿掉類別 ' + x.dataset.delcat); return; }
+    var b = ev.target.closest('[data-cat]'); if (!b) return;
+    $('fCat').value = b.dataset.cat; renderCats(); syncLeave();
+  };
+  function addCat() {
+    var v = $('fNewCat').value.trim(); if (!v) { $('fNewCat').focus(); return; }
+    $('fCat').value = v; $('fNewCat').value = '';
+    changeOption('addOption', 'categories', v, '已加入類別 ' + v);
+  }
+  $('fAddCat').onclick = addCat;
+  $('fNewCat').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); addCat(); } });
+  $('fCancel').onclick = closeForm;
+  $('fSave').onclick = save;
+  $('fDel').onclick = del;
+  $('modal').onclick = function (ev) { if (ev.target === $('modal')) closeForm(); };
+  $('btnExcel').onclick = function () { if (!S.settings) return notReady(); openExport(); };
+  document.querySelectorAll('input[name=xRange]').forEach(function (r) { r.onchange = syncExport; });
+  $('xCancel').onclick = function () { closeModal('xModal'); };
+  $('xModal').onclick = function (ev) { if (ev.target === $('xModal')) closeModal('xModal'); };
+  $('xGo').onclick = doExport;
+  $('codeGo').onclick = submitCode;
+  $('codeInput').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') submitCode(); });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { closeForm(); closeModal('xModal'); $('menu').classList.remove('open'); } });
+
+  /* ---------- 開始 ---------- */
+  S.page = pageFromHash(); S.tab = S.page === 'lodge' ? 'lodge' : 'work';
+  render();
+  function startInit() {
+    S.initError = false;
+    $('main').innerHTML = loadingHTML('連線中…');
+    busy(api.getInit()).then(function (st) {
+      S.settings = st;
+      fillPersonFilter();
+      S.year = +st.today.slice(0, 4); S.month = +st.today.slice(5, 7);
+      if (S.page === 'home') loadHome(); else load();
+    }).catch(function (e) {
+      S.initError = true;
+      $('main').innerHTML = '<div class="empty">讀取設定失敗：' + esc(e.message) +
+        '<br><br><button type="button" class="primary" id="retryBtn">重新連線</button>' +
+        '<p class="hint">一直連不上的話，管理者請看 <a href="assets/apps-script-update.txt" target="_blank" rel="noopener">後端更新說明</a>，Apps Script 程式需要更新一版。</p></div>';
+      // 不靠整頁重整（內嵌環境常擋），直接重新連一次
+      $('retryBtn').onclick = startInit;
+    });
+  }
+  startInit();
+})();
+</script>
+</body>
+</html>
