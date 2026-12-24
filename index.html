@@ -54,8 +54,19 @@
   .drop a.on { border-left-color: var(--accent); background: #fbf1e2; font-weight: 600; }
   .drop a + a { border-top: 1px solid var(--line); }
 
+  .ymnav { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .year { display: flex; align-items: center; gap: 4px; font-weight: 600; }
   .year button { padding: 4px 10px; }
+  .year span { text-align: center; }
+  #yLabel { min-width: 4.4em; }
+  #mLabel { min-width: 2.8em; }
+  @media (max-width: 700px) {
+    .bar { gap: 6px; padding: 8px 10px; }
+    .menubtn { font-size: 16px; padding: 7px 10px; }
+    .ymnav { gap: 6px; }
+    .year button { padding: 4px 8px; }
+    #btnExcel { padding: 6px 9px; }
+  }
   .months { display: flex; gap: 4px; overflow-x: auto; padding: 10px 14px 8px; scrollbar-width: none; }
   .months button { flex: 0 0 auto; padding: 5px 11px; border-radius: 16px; }
   .months button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
@@ -91,6 +102,14 @@
   .bars .fill { background: linear-gradient(90deg, var(--wood-light), var(--accent)); height: 100%; border-radius: 6px; }
   .bars .n { text-align: right; color: var(--muted); font-size: 13px; }
   .muted { color: var(--muted); }
+  /* 出差天數卡片標題列：右上角上／下個月箭頭 */
+  .card-head { display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .card-head h3 { margin: 0; flex: 1 1 auto; flex-wrap: wrap; }
+  .month-nav { display: flex; align-items: center; gap: 4px; font-weight: 600; font-size: 14px; color: var(--wood-dark); margin-left: auto; }
+  .month-nav button { padding: 3px 10px; }
+  .month-nav .ym { min-width: 6.2em; text-align: center; }
+  .month-nav .today-btn { font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 14px; color: var(--wood); background: var(--accent-soft); border-color: var(--accent); }
+  .bars-loading { padding: 10px 0 4px; margin: 0; }
 
   /* 月曆總覽 */
   .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
@@ -256,7 +275,7 @@
   .drop a:hover { padding-left: 21px; }
 
   /* 年份／月份／分頁列出現時輕輕滑下；月份選中漸變 */
-  .months, .tabs, .year { animation: barIn .3s var(--ease) backwards; }
+  .months, .tabs, .ymnav { animation: barIn .3s var(--ease) backwards; }
   .months button.on, .tabs button.on { box-shadow: 0 3px 10px rgba(107,69,40,.25); }
 
   /* 頁面內容切換：淡入上浮；換月依方向左右滑入 */
@@ -273,6 +292,11 @@
   .day:nth-child(4) { animation-delay: .12s; } .day:nth-child(5) { animation-delay: .16s; }
   .day:nth-child(6) { animation-delay: .2s; } .day:nth-child(n+7) { animation-delay: .24s; }
   .bars .fill { transform-origin: left center; animation: growX .35s var(--ease) backwards; }
+  /* 出差天數切月：卡片依方向輕滑進來 */
+  @keyframes statsRight { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+  @keyframes statsLeft { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+  .cards .card.stats-enter-right { animation: statsRight .32s var(--ease) backwards; }
+  .cards .card.stats-enter-left { animation: statsLeft .32s var(--ease) backwards; }
   .empty { animation: fadeIn .3s var(--ease) backwards; }
 
   /* 月曆格子與事件標籤 */
@@ -346,14 +370,21 @@
         <div class="drop"><div class="list">
           <a href="#home" data-page="home">CS客服出差紀錄<small>主頁：今天誰在哪、這週行程</small></a>
           <a href="#overview" data-page="overview">月曆總覽<small>一眼看誰去哪裡</small></a>
-          <a href="#edit" data-page="edit">出勤登記／編輯<small>依工作項目登記出差、請假</small></a>
+          <a href="#edit" data-page="edit">出差登記／編輯<small>依工作項目登記出差、請假</small></a>
           <a href="#lodge" data-page="lodge">住宿登記<small>住宿地點、誰住哪天、住宿率</small></a>
         </div></div>
       </nav>
-      <div class="year" id="yearBox">
-        <button type="button" id="yPrev" aria-label="前一年">‹</button>
-        <span id="yLabel"></span>
-        <button type="button" id="yNext" aria-label="下一年">›</button>
+      <div class="ymnav" id="ymNav">
+        <div class="year" id="yearBox">
+          <button type="button" id="yPrev" aria-label="前一年">‹</button>
+          <span id="yLabel"></span>
+          <button type="button" id="yNext" aria-label="下一年">›</button>
+        </div>
+        <div class="year" id="monthBox">
+          <button type="button" id="mPrev" aria-label="上個月">‹</button>
+          <span id="mLabel"></span>
+          <button type="button" id="mNext" aria-label="下個月">›</button>
+        </div>
       </div>
       <button type="button" id="btnExcel">匯出 Excel</button>
     </div>
@@ -459,7 +490,9 @@
   'use strict';
   var WD = ['日', '一', '二', '三', '四', '五', '六'];
   var MONTH_NAMES = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'];
-  var S = { settings: null, year: 0, month: 0, data: null, home: null, page: 'home', tab: 'work', view: window.innerWidth < 760 ? 'list' : 'grid', edit: null, formLodge: false };
+  var S = { settings: null, year: 0, month: 0, data: null, home: null, page: 'home', tab: 'work', view: window.innerWidth < 760 ? 'list' : 'grid', edit: null, formLodge: false,
+            statsYear: 0, statsMonth: 0, statsEntries: null, statsLoading: false, statsError: '' };
+  var statsCache = {}, statsSeq = 0; /* 出差天數各月資料快取；登記有異動就清掉重抓 */
   var $ = function (id) { return document.getElementById(id); };
   var CODE_KEY = 'cs_trip_team_code';
   var enterDir = 'fade'; /* 下一次 render 的進場方向：fade／right／left／none */
@@ -717,7 +750,7 @@
 
 
   /* ---------- 頁面切換（#home、#overview、#edit） ---------- */
-  var PAGES = { home: 'CS客服出差紀錄', overview: '月曆總覽', edit: '出勤登記／編輯', lodge: '住宿登記' };
+  var PAGES = { home: 'CS客服出差紀錄', overview: '月曆總覽', edit: '出差登記／編輯', lodge: '住宿登記' };
   function pageFromHash() { var h = (location.hash || '').replace('#', ''); return PAGES[h] ? h : 'home'; }
   function setPage(p) {
     var order = ['home', 'overview', 'edit', 'lodge'];
@@ -742,9 +775,10 @@
     $('pageName').textContent = PAGES[p];
     document.title = p === 'home' ? 'CS客服出差紀錄' : PAGES[p] + '｜CS客服出差紀錄';
     document.querySelectorAll('.drop a').forEach(function (a) { a.classList.toggle('on', a.dataset.page === p); });
-    $('yearBox').hidden = !monthPage; $('months').hidden = !monthPage;
+    $('ymNav').hidden = !monthPage; $('months').hidden = !monthPage;
     $('editTabs').hidden = p !== 'edit' && p !== 'lodge'; $('ovTabs').hidden = p !== 'overview';
     $('yLabel').textContent = S.year ? S.year + ' 年' : '';
+    $('mLabel').textContent = S.month ? S.month + ' 月' : '';
     if (!$('months').children.length) {
       var html = '';
       for (var m = 1; m <= 12; m++) html += '<button type="button" data-m="' + m + '">' + m + '月</button>';
@@ -787,14 +821,79 @@
       '</span><span class="ppl">' + esc(e.people) + (e.note ? ' <span class="note">' + esc(e.note) + '</span>' : '') + '</span></div>';
   }
 
-  /* 主頁：今天誰在哪、接下來幾天、本月每人出差天數 */
+  /* 出差天數卡片：可切上／下個月看。只計算到今天（含今天），未來先排的不計；
+     過去月份整月都在今天之前，自然算整月；未來月份則全是未來，天數為 0。 */
+  function ensureStatsYM() {
+    if (!S.statsYear && S.settings) { var t = S.settings.today; S.statsYear = +t.slice(0, 4); S.statsMonth = +t.slice(5, 7); }
+  }
+  function renderStatsCard() {
+    ensureStatsYM();
+    var today = S.settings.today, y = S.statsYear, m = S.statsMonth, ym = y + '-' + pad(m);
+    var isCur = ym === today.slice(0, 7);
+    var cutoff = (+today.slice(5, 7)) + '/' + (+today.slice(8, 10));
+    var note = isCur ? (m + ' 月，不含請假・計算到 ' + cutoff)
+      : (ym < today.slice(0, 7) ? '不含請假・整月' : '不含請假・只計算到今天 ' + cutoff + '，未來排程不計');
+    var h = '<div class="card" id="statsCard"><div class="card-head"><h3>' + (isCur ? '本月出差天數' : m + ' 月出差天數') +
+      '<small>' + note + '</small></h3><div class="month-nav">' +
+      (isCur ? '' : '<button type="button" class="today-btn" data-stats-today>回到本月</button>') +
+      '<button type="button" data-stats-prev aria-label="看上個月出差天數">‹</button>' +
+      '<span class="ym">' + y + ' 年 ' + m + ' 月</span>' +
+      '<button type="button" data-stats-next aria-label="看下個月出差天數">›</button></div></div>';
+    if (S.statsError) return h + '<p class="muted bars-loading">讀取失敗：' + esc(S.statsError) +
+      ' <button type="button" data-stats-retry>重試</button></p></div>';
+    if (S.statsLoading || !S.statsEntries) return h + '<p class="muted bars-loading" role="status">讀取中…</p></div>';
+    var count = {};
+    S.statsEntries.forEach(function (e) {
+      if (e.date.slice(0, 7) !== ym || e.date > today || isLeave(e.category)) return;
+      String(e.people).split('.').filter(Boolean).forEach(function (p) { (count[p] = count[p] || {})[e.date] = 1; });
+    });
+    var people = S.settings.people.slice(); Object.keys(count).forEach(function (p) { if (people.indexOf(p) < 0) people.push(p); });
+    var rows = people.map(function (p) { return { p: p, n: count[p] ? Object.keys(count[p]).length : 0 }; }).sort(function (a, b) { return b.n - a.n; });
+    var max = Math.max.apply(null, rows.map(function (r) { return r.n; }).concat([1]));
+    return h + '<div class="bars">' + rows.map(function (r) {
+      return '<div class="b"><span>' + esc(r.p) + '</span><span class="track"><span class="fill" style="display:block;width:' + Math.round(r.n / max * 100) + '%"></span></span><span class="n">' + r.n + ' 天</span></div>';
+    }).join('') + '</div></div>';
+  }
+  function updateStatsCard(dir) {
+    var el = $('statsCard');
+    if (!el) { if (S.page === 'home' && S.home) render(); return; }
+    el.outerHTML = renderStatsCard();
+    if (dir) { var neu = $('statsCard'); if (neu) neu.classList.add(dir > 0 ? 'stats-enter-right' : 'stats-enter-left'); }
+  }
+  function fetchStats() {
+    ensureStatsYM();
+    var y = S.statsYear, m = S.statsMonth, key = y + '-' + pad(m), seq = ++statsSeq;
+    S.statsLoading = true; S.statsError = ''; S.statsEntries = null;
+    busy(api.getMonth(y, m)).then(function (d) {
+      statsCache[key] = d.entries;
+      if (seq !== statsSeq || y !== S.statsYear || m !== S.statsMonth) return;
+      S.statsEntries = d.entries; S.statsLoading = false;
+      if (S.page === 'home') updateStatsCard(0);
+    }).catch(function (e) {
+      if (seq !== statsSeq || y !== S.statsYear || m !== S.statsMonth) return;
+      S.statsLoading = false; S.statsError = e.message;
+      if (S.page === 'home') updateStatsCard(0);
+    });
+  }
+  function setStatsMonth(y, m) {
+    ensureStatsYM();
+    if (m < 1) { y--; m = 12; } if (m > 12) { y++; m = 1; }
+    var dir = (y * 12 + m) - (S.statsYear * 12 + S.statsMonth);
+    if (!dir) return;
+    S.statsYear = y; S.statsMonth = m; S.statsError = '';
+    var cached = statsCache[y + '-' + pad(m)];
+    if (cached) { statsSeq++; S.statsEntries = cached; S.statsLoading = false; updateStatsCard(dir); }
+    else { S.statsEntries = null; S.statsLoading = true; updateStatsCard(dir); fetchStats(); }
+  }
+
+  /* 主頁：今天誰在哪、接下來幾天、出差天數（可切月） */
   function renderHome() {
     var H = S.home, today = S.settings.today;
     var t = new Date(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10));
     var onDay = function (ds) { return sortByCat(H.entries.filter(function (e) { return e.date === ds; })); };
     var lodgeOn = function (ds) { return H.lodging.filter(function (e) { return e.date === ds; }); };
     var h = '<section class="hero"><h2>CS客服出差紀錄</h2><p>' + t.getFullYear() + ' 年 ' + (t.getMonth() + 1) + ' 月 ' + t.getDate() + ' 日 星期' + WD[t.getDay()] + '</p>' +
-      '<div class="go"><a class="main" href="#overview">看月曆總覽</a><a href="#edit">出勤登記</a><a href="#lodge">住宿登記</a></div></section><div class="cards">';
+      '<div class="go"><a class="main" href="#overview">看月曆總覽</a><a href="#edit">出差登記</a><a href="#lodge">住宿登記</a></div></section><div class="cards">';
     var todayList = onDay(today), todayLodge = lodgeOn(today);
     h += '<div class="card"><h3>今天誰在哪<small>' + dateLabel(today) + '</small></h3>' +
       (todayList.length || todayLodge.length ? todayList.map(function (e) { return whoRow(e, 'e'); }).join('') + todayLodge.map(function (e) { return whoRow(e, 'l'); }).join('')
@@ -807,17 +906,7 @@
       wk += '<div class="wkday"><b>' + dateLabel(ds) + '</b>' + (list.length ? list.map(function (e) { return whoRow(e, 'e'); }).join('') : '<div class="who"><span class="muted">沒有登記</span></div>') + '</div>';
     }
     h += '<div class="card"><h3>接下來幾天</h3>' + (wk || '<p class="muted">接下來幾天沒有登記。</p>') + '</div>';
-    var ym = today.slice(0, 7), count = {};
-    H.entries.forEach(function (e) {
-      if (e.date.slice(0, 7) !== ym || isLeave(e.category)) return;
-      String(e.people).split('.').filter(Boolean).forEach(function (p) { (count[p] = count[p] || {})[e.date] = 1; });
-    });
-    var people = S.settings.people.slice(); Object.keys(count).forEach(function (p) { if (people.indexOf(p) < 0) people.push(p); });
-    var rows = people.map(function (p) { return { p: p, n: count[p] ? Object.keys(count[p]).length : 0 }; }).sort(function (a, b) { return b.n - a.n; });
-    var max = Math.max.apply(null, rows.map(function (r) { return r.n; }).concat([1]));
-    h += '<div class="card"><h3>本月出差天數<small>' + (t.getMonth() + 1) + ' 月，不含請假</small></h3><div class="bars">' + rows.map(function (r) {
-      return '<div class="b"><span>' + esc(r.p) + '</span><span class="track"><span class="fill" style="display:block;width:' + Math.round(r.n / max * 100) + '%"></span></span><span class="n">' + r.n + ' 天</span></div>';
-    }).join('') + '</div></div>';
+    h += renderStatsCard();
     return h + '</div>';
   }
 
@@ -951,7 +1040,14 @@
     busy(Promise.all(jobs)).then(function (res) {
       var h = { entries: [], lodging: [] };
       res.forEach(function (r) { h.entries = h.entries.concat(r.entries); h.lodging = h.lodging.concat(r.lodging); });
+      // 本月整月資料順手放進出差天數快取；卡片正看著別的月份時，另外抓那個月
+      ensureStatsYM();
+      statsCache[t.slice(0, 7)] = res[0].entries;
+      var skey = S.statsYear + '-' + pad(S.statsMonth);
+      if (statsCache[skey]) { S.statsEntries = statsCache[skey]; S.statsLoading = false; S.statsError = ''; }
+      else { S.statsEntries = null; S.statsLoading = true; }
       S.home = h; if (S.page === 'home') render();
+      if (!statsCache[skey]) fetchStats();
     }).catch(function (e) { if (S.page === 'home') $('main').innerHTML = '<div class="empty">讀取失敗：' + esc(e.message) + '</div>'; });
   }
 
@@ -1045,6 +1141,7 @@
   }
   function afterChange(d) {
     S.home = null;
+    statsCache = {}; S.statsEntries = null; /* 登記異動後出差天數重抓，避免看到舊天數 */
     if (S.page === 'home') { S.data = null; loadHome(); return; }
     S.year = d.year; S.month = d.month; S.data = d; render();
   }
@@ -1288,6 +1385,9 @@
   function notReady() { toast(S.initError ? '還沒連上資料庫，請先按「重新連線」' : '連線中，請稍等一下'); }
   $('yPrev').onclick = function () { if (!S.settings) return notReady(); go(S.year - 1, S.month); };
   $('yNext').onclick = function () { if (!S.settings) return notReady(); go(S.year + 1, S.month); };
+  // 月份箭頭與下面月份那一排共用 go()，兩邊自動同步（renderHeader 一起更新）
+  $('mPrev').onclick = function () { if (!S.settings) return notReady(); go(S.year, S.month - 1); };
+  $('mNext').onclick = function () { if (!S.settings) return notReady(); go(S.year, S.month + 1); };
   $('months').onclick = function (ev) { var b = ev.target.closest('[data-m]'); if (!b) return; if (!S.settings) return notReady(); go(S.year, +b.dataset.m); };
   document.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { S.tab = b.dataset.tab; enterDir = 'fade'; render(); }; });
   document.querySelectorAll('[data-view]').forEach(function (b) { b.onclick = function () { S.view = b.dataset.view; enterDir = 'fade'; render(); }; });
@@ -1310,6 +1410,11 @@
     setPage(p);
   });
   $('main').onclick = function (ev) {
+    ensureStatsYM();
+    if (ev.target.closest('[data-stats-prev]')) { setStatsMonth(S.statsYear, S.statsMonth - 1); return; }
+    if (ev.target.closest('[data-stats-next]')) { setStatsMonth(S.statsYear, S.statsMonth + 1); return; }
+    if (ev.target.closest('[data-stats-today]')) { var td = S.settings.today; setStatsMonth(+td.slice(0, 4), +td.slice(5, 7)); return; }
+    if (ev.target.closest('[data-stats-retry]')) { S.statsError = ''; S.statsLoading = true; updateStatsCard(0); fetchStats(); return; }
     var c = ev.target.closest('[data-id]');
     if (c) { var e = findById(c.dataset.id, c.dataset.kind); if (e) openForm({ entry: e, kind: c.dataset.kind }); return; }
     if (!S.data && S.page !== 'home') return;
@@ -1376,6 +1481,7 @@
       S.settings = st;
       fillPersonFilter();
       S.year = +st.today.slice(0, 4); S.month = +st.today.slice(5, 7);
+      if (!S.statsYear) { S.statsYear = S.year; S.statsMonth = S.month; }
       if (S.page === 'home') loadHome(); else load();
     }).catch(function (e) {
       S.initError = true;
