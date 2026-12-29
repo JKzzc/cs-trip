@@ -455,7 +455,7 @@
       <input type="text" id="fLoc" list="locList" placeholder="例如 18P9" autocomplete="off">
       <datalist id="locList"></datalist>
       <div class="locs" id="locQuick"></div>
-      <p class="hint">新打的地點存檔後會自動加進上面的選項；不用的按 × 拿掉。18P9 這種會自動補成 F18P9。</p>
+      <p class="hint">地點可以複選，點幾個就串在一起，再點一次取消。新打的地點存檔後會自動加進上面的選項；不用的按 × 拿掉。18P9 這種會自動補成 F18P9。</p>
     </div>
     <label>人員（可多選）</label>
     <div class="people" id="fPeople"></div>
@@ -696,7 +696,7 @@
         if (!d.people.length) return fail('請選人員');
         var dates; try { dates = expandDates(d.date, d.id ? '' : d.dateTo, d.skipWeekend); } catch (e) { return fail(e.message); }
         d.location = normLoc(d.location);
-        if (d.location && settings.locations.indexOf(d.location) < 0) settings.locations.push(d.location);
+        d.location.split('/').forEach(function (l) { if (l && settings.locations.indexOf(l) < 0) settings.locations.push(l); });
         if (d.id) {
           var e = entries.filter(function (x) { return x.id === d.id; })[0];
           Object.assign(e, { date: dates[0], category: d.category, location: d.location, people: d.people.join('.'), note: d.note });
@@ -735,7 +735,7 @@
   function isLeave(cat) { return String(cat).indexOf('請假') >= 0; }
   function shortCat(cat) { return String(cat).replace(/\s*[\(（].*$/, ''); }
   /** 台積電廠區補全名：18P9 → F18P9，f22p4 → F22P4。 */
-  function normLoc(s) { s = String(s || '').trim(); var m = s.match(/^[Ff]?(\d{2})[Pp](\d+)$/); return m ? 'F' + m[1] + 'P' + m[2] : s; }
+  function normLoc(s) { return String(s || '').split('/').map(function (x) { x = x.trim(); var m = x.match(/^[Ff]?(\d{2})[Pp](\d+)$/); return m ? 'F' + m[1] + 'P' + m[2] : x; }).filter(Boolean).join('/'); }
 
   /* ---------- 國定假日與例假日 ----------
      台灣國定假日（含補假，依人事行政總處政府行政機關辦公日曆表）。下面是內建備用表
@@ -1264,7 +1264,7 @@
     var st = S.settings;
     $('locList').innerHTML = st.locations.map(function (l) { return '<option value="' + esc(l) + '">'; }).join('');
     $('locQuick').innerHTML = st.locations.map(function (l) {
-      return '<span class="opt"><button type="button" class="' + (normLoc($('fLoc').value) === l ? 'on' : '') + '" data-loc="' + esc(l) + '">' + esc(l) + '</button>' +
+      return '<span class="opt"><button type="button" class="' + (normLoc($('fLoc').value).split('/').indexOf(l) >= 0 ? 'on' : '') + '" data-loc="' + esc(l) + '">' + esc(l) + '</button>' +
         '<button type="button" class="x" aria-label="拿掉地點 ' + esc(l) + '" title="從選項拿掉" data-delloc="' + esc(l) + '">×</button></span>';
     }).join('');
   }
@@ -1306,7 +1306,7 @@
     if (!lodge && !isLeave(data.category) && !data.location) { $('fErr').textContent = '請填地點'; return; }
     $('fSave').disabled = true; $('fErr').textContent = '';
     busy(lodge ? api.saveLodging(data) : api.saveEntry(data)).then(function (d) {
-      if (data.location && S.settings.locations.indexOf(data.location) < 0) S.settings.locations.push(data.location);
+      data.location.split('/').forEach(function (l) { if (l && S.settings.locations.indexOf(l) < 0) S.settings.locations.push(l); });
       closeForm(); toast('已儲存'); afterChange(d);
     }).catch(function (err) { $('fSave').disabled = false; $('fErr').textContent = err.message; });
   }
@@ -1591,9 +1591,10 @@
   $('locQuick').onclick = function (ev) {
     var x = ev.target.closest('[data-delloc]');
     if (x) { changeOption('removeOption', 'locations', x.dataset.delloc, '已拿掉 ' + x.dataset.delloc); return; }
-    var b = ev.target.closest('[data-loc]'); if (b) { $('fLoc').value = b.dataset.loc; renderLocs(); }
+    var b = ev.target.closest('[data-loc]'); if (b) { var cur = normLoc($('fLoc').value).split('/').filter(Boolean); var i = cur.indexOf(b.dataset.loc); if (i >= 0) cur.splice(i, 1); else cur.push(b.dataset.loc); $('fLoc').value = cur.join('/'); renderLocs(); }
   };
-  $('fLoc').addEventListener('blur', function () { this.value = normLoc(this.value); });
+  $('fLoc').addEventListener('blur', function () { this.value = normLoc(this.value); renderLocs(); });
+  $('fLoc').addEventListener('input', renderLocs);
   $('catChips').onclick = function (ev) {
     var x = ev.target.closest('[data-delcat]');
     if (x) { changeOption('removeOption', 'categories', x.dataset.delcat, '已拿掉類別 ' + x.dataset.delcat); return; }
